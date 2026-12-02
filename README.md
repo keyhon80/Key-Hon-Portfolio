@@ -1,5 +1,9 @@
 # CareCompare
 
+<p align="center">
+  <img src="screenshots/homepage.png" alt="CareCompare home page" width="800">
+</p>
+
 **What you will actually pay.**
 
 A prototype that shows Singapore patients their real out-of-pocket cost for a
@@ -52,7 +56,27 @@ CareCompare is the layer that closes that gap at the point of care.
   popups showing what you would pay there.
 - **Assistant** that explains schemes in plain language, in four languages.
 - **Accessibility throughout**, because the target user is often elderly.
+## Screenshots
 
+### Search and your schemes
+Pick a treatment and region. CareCompare suggests the schemes the demo profile qualifies for, flagging ones it is not using yet.
+
+![CareCompare home page: treatment and region search, with suggested schemes such as CHAS dental subsidy and MediSave flagged "Not used yet"](screenshots/homepage.png)
+
+### What you will actually pay
+Providers sorted by out-of-pocket cost after subsidy, with the full price and a provenance tag on every figure.
+
+![Results showing a $31 saving and polyclinics sorted by what you pay after subsidy, each tagged "Published fee"](screenshots/savings.png)
+
+### Map of every result
+Every clinic plotted on a real map, colour-coded by provider type, with what you would pay there.
+
+![Map of eastern Singapore with clinic pins and a popup showing "You pay after subsidy $45 to $85"](screenshots/map.png)
+
+### How the price database is built
+The four data sources, from published fee schedules to receipt scanning.
+
+![Four-step price database plan: published fee schedules, scraped price lists, direct clinic surveys, receipt scanning](screenshots/finance.png)
 ---
 
 ## Running it
