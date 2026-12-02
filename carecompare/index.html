@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareCompare — what you will actually pay</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b4a4d'/%3E%3Cpath d='M9 17h3l2-5 3 9 2.5-4H23' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- Leaflet + Esri Light Gray Canvas: real map tiles, free, no API key.
+     If these fail to load the page falls back to the schematic outline. -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ============================ tokens ============================ */
+:root{
+  --teal-900:#073c3f; --teal-800:#0b4a4d; --teal-700:#125f63;
+  --teal-100:#d9ecec; --teal-050:#eef6f6;
+  --blue-800:#14406b; --blue-100:#e3edf8;
+  --warm-800:#4a4038; --warm-100:#ece7e0;
+  --ink:#10262b; --muted:#465257;
+  --page:#f4f8f8; --surface:#ffffff;
+  --line:#c9d6d8; --line-soft:#dfe8e9;
+  --amber-bg:#fdf3d8; --amber-ink:#5a4406; --amber-line:#d9b64e;
+  --focus:#0f5fa6;
+  --shadow:0 1px 2px rgba(16,38,43,.10), 0 6px 18px rgba(16,38,43,.07);
+  --shadow-lg:0 2px 6px rgba(16,38,43,.12), 0 16px 40px rgba(16,38,43,.16);
+  --r:14px; --r-sm:10px;
+  --tap:48px;
+}
+*{box-sizing:border-box}
+html{font-size:18px; -webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--page); color:var(--ink);
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,
+    "Noto Sans","Noto Sans CJK SC","Microsoft YaHei","PingFang SC",
+    "Noto Sans Tamil","Nirmala UI","Latha",sans-serif;
+  font-size:1rem; line-height:1.55;
+}
+body.lang-ta{font-size:1.06rem; line-height:1.7}
+h1,h2,h3{line-height:1.25; margin:0; letter-spacing:-.01em}
+p{margin:0}
+button,input,select{font:inherit; color:inherit}
+button{cursor:pointer}
+ul,ol{margin:0; padding:0; list-style:none}
+.wrap{max-width:1220px; margin:0 auto; padding:0 24px}
+.vh{position:absolute!important; width:1px; height:1px; margin:-1px; padding:0;
+  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+
+/* focus: visible on every interactive element */
+a,button,input,select,[tabindex]{outline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
+[tabindex]:focus-visible,.card:focus-visible{
+  outline:4px solid var(--focus); outline-offset:3px; border-radius:6px;
+}
+.skip{position:absolute; left:-9999px; top:0; z-index:90;
+  background:var(--teal-900); color:#fff; padding:16px 22px; font-weight:700;
+  border-radius:0 0 var(--r-sm) 0; text-decoration:none}
+.skip:focus{left:0}
+
+/* ============================ buttons ============================ */
+.btn{
+  min-height:var(--tap); min-width:var(--tap);
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:12px 22px; border-radius:var(--r-sm); border:2px solid transparent;
+  font-weight:700; font-size:1rem; text-align:center;
+  transition:background-color .15s ease, color .15s ease;
+}
+.btn-pri{background:var(--teal-800); color:#fff; border-color:var(--teal-800)}
+.btn-pri:hover,.btn-pri:active{background:var(--teal-900)}
+.btn-sec{background:#fff; color:var(--teal-900); border-color:var(--teal-700)}
+.btn-sec:hover,.btn-sec:active{background:var(--teal-050)}
+
+/* ============================ banner ============================ */
+.banner{background:var(--amber-bg); border-bottom:3px solid var(--amber-line)}
+.banner[hidden]{display:none}
+.banner-in{max-width:1220px; margin:0 auto; padding:14px 24px;
+  display:flex; align-items:center; gap:14px}
+.banner-ico{flex:0 0 auto; width:34px; height:34px; border-radius:50%;
+  background:var(--amber-ink); color:var(--amber-bg); font-weight:800;
+  display:flex; align-items:center; justify-content:center; font-size:1.1rem}
+.banner-tx{flex:1 1 auto; color:var(--amber-ink); font-weight:600; font-size:1rem}
+.banner-x{flex:0 0 auto; min-height:var(--tap); min-width:var(--tap);
+  padding:10px 18px; border-radius:var(--r-sm);
+  background:#fff; color:var(--amber-ink); border:2px solid var(--amber-ink);
+  font-weight:700; font-size:.95rem}
+.banner-x:hover{background:var(--amber-ink); color:#fff}
+
+/* ============================ header ============================ */
+.hdr{background:var(--surface); border-bottom:1px solid var(--line);
+  position:sticky; top:0; z-index:40}
+.hdr-in{max-width:1220px; margin:0 auto; padding:12px 24px;
+  display:flex; align-items:center; justify-content:space-between; gap:18px}
+.mark{display:flex; align-items:center; gap:13px}
+.mark-badge{width:46px; height:46px; border-radius:12px; background:var(--teal-800);
+  color:#fff; display:flex; align-items:center; justify-content:center}
+.mark-tx{display:flex; flex-direction:column}
+.mark-name{font-size:1.45rem; font-weight:800; color:var(--teal-900); letter-spacing:-.02em}
+.mark-sub{font-size:.89rem; color:var(--muted); font-weight:600}
+.lang{display:flex; align-items:center; gap:10px}
+.lang-lb{font-weight:700; font-size:1rem; color:var(--ink)}
+.lang-sel{min-height:var(--tap); padding:10px 14px; border-radius:var(--r-sm);
+  border:2px solid var(--teal-700); background:#fff; color:var(--teal-900);
+  font-weight:700; min-width:150px}
+
+/* right-hand cluster: language | sign in | account (three separate things) */
+.hdr-r{display:flex; align-items:center; gap:16px; flex:0 0 auto}
+.hdr-div{width:1px; align-self:stretch; margin:6px 0; background:var(--line)}
+.btn-signin{min-height:var(--tap); padding:10px 20px; border-radius:var(--r-sm);
+  border:2px solid var(--teal-700); background:#fff; color:var(--teal-900);
+  font-weight:800; white-space:nowrap}
+.btn-signin:hover{background:var(--teal-050)}
+.acct{position:relative; flex:0 0 auto}
+.acct-btn{width:52px; height:52px; padding:0; border-radius:50%; overflow:hidden;
+  border:2px solid var(--line); background:var(--teal-050); display:block}
+.acct-btn:hover{border-color:var(--teal-700)}
+.acct-btn img{width:100%; height:100%; display:block; object-fit:cover}
+.acct-menu{position:absolute; right:0; top:calc(100% + 10px); z-index:50;
+  width:290px; background:#fff; border:1px solid var(--line);
+  border-radius:var(--r); box-shadow:var(--shadow-lg); padding:16px;
+  animation:fade .15s ease-out}
+.acct-menu[hidden]{display:none}
+.acct-who{display:flex; align-items:center; gap:12px; margin-bottom:10px}
+.acct-who img{width:52px; height:52px; border-radius:50%; flex:0 0 auto;
+  border:2px solid var(--line)}
+.acct-nm{font-weight:800; color:var(--teal-900); font-size:1.05rem}
+.acct-sub{font-size:.9rem; color:var(--muted)}
+.acct-facts{border-top:1px solid var(--line-soft); padding-top:10px;
+  display:flex; flex-direction:column; gap:5px}
+.acct-facts li{font-size:.94rem; color:var(--ink)}
+.acct-facts b{color:var(--teal-900)}
+.acct-tag{display:inline-block; margin-top:11px; font-size:.8rem; font-weight:800;
+  text-transform:uppercase; letter-spacing:.05em; background:var(--amber-bg);
+  border:1px solid var(--amber-line); color:var(--amber-ink);
+  padding:3px 8px; border-radius:5px}
+
+/* ============================ modal ============================ */
+.modal-bd{position:fixed; inset:0; z-index:80; background:rgba(7,32,36,.55);
+  display:flex; align-items:center; justify-content:center; padding:24px;
+  animation:fade .15s ease-out}
+.modal-bd[hidden]{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:#fff; border-radius:var(--r); box-shadow:var(--shadow-lg);
+  max-width:600px; width:100%; padding:28px; border-top:8px solid var(--teal-800)}
+.modal h2{font-size:1.4rem; color:var(--teal-900); margin-bottom:12px}
+.modal p{margin-bottom:12px; font-size:1rem}
+.modal-fine{font-size:.92rem; color:var(--muted); border-top:1px solid var(--line-soft);
+  padding-top:12px}
+.modal-acts{margin-top:18px; display:flex; justify-content:flex-end}
+.modal-list{margin:0 0 12px; padding-left:0}
+.modal-list li{position:relative; padding-left:26px; margin-bottom:8px; font-size:1rem}
+.modal-list li::before{content:"—"; position:absolute; left:0; color:var(--teal-700); font-weight:800}
+
+/* ============================ search ============================ */
+.search-wrap{background:linear-gradient(180deg,var(--teal-050),var(--page));
+  border-bottom:1px solid var(--line-soft); padding:26px 0 22px}
+.page-h{font-size:1.9rem; color:var(--teal-900)}
+.page-sub{margin-top:6px; color:var(--muted); font-size:1.02rem; max-width:70ch}
+.search{margin-top:18px; display:grid; gap:16px;
+  grid-template-columns:minmax(0,2.1fr) minmax(0,1.1fr) auto; align-items:end}
+.f{position:relative; display:flex; flex-direction:column; gap:6px; min-width:0}
+.f label{font-weight:700; font-size:1rem; color:var(--ink)}
+.f input,.f select{min-height:56px; padding:12px 16px; border-radius:var(--r-sm);
+  border:2px solid var(--line); background:#fff; width:100%; font-size:1.06rem}
+.f input:hover,.f select:hover{border-color:var(--teal-700)}
+.f-go .btn{min-height:56px; padding:12px 34px; font-size:1.06rem; width:100%}
+.ac{position:absolute; z-index:35; top:100%; left:0; right:0; margin-top:6px;
+  background:#fff; border:2px solid var(--teal-700); border-radius:var(--r-sm);
+  box-shadow:var(--shadow-lg); max-height:340px; overflow:auto}
+.ac[hidden]{display:none}
+.ac-gp{padding:8px 16px 4px; font-size:.89rem; font-weight:800; text-transform:uppercase;
+  letter-spacing:.07em; color:var(--muted); background:var(--teal-050)}
+.ac-it{min-height:var(--tap); display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:12px 16px; border-top:1px solid var(--line-soft); font-size:1.02rem}
+.ac-it:first-of-type{border-top:0}
+.ac-it[aria-selected="true"],.ac-it:hover{background:var(--teal-100); font-weight:700}
+.ac-it .ac-k{font-size:.89rem; color:var(--muted); font-weight:700}
+.ac-it[aria-selected="true"] .ac-k{color:var(--teal-900)}
+
+/* ============================ my schemes ============================ */
+.schemes-wrap{padding:26px 0 8px}
+.sec-head{margin-bottom:16px}
+.sec-head h2{font-size:1.5rem; color:var(--teal-900)}
+.sec-head p{margin-top:5px; color:var(--muted); font-size:1rem; max-width:78ch}
+.schemes{display:grid; gap:18px; grid-template-columns:repeat(3,minmax(0,1fr))}
+.sch{background:#fff; border:1px solid var(--line); border-left:8px solid var(--teal-700);
+  border-radius:var(--r); box-shadow:var(--shadow); padding:20px;
+  display:flex; flex-direction:column; gap:12px}
+.sch.dental{border-left-color:#8a5a12}
+.sch-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+.sch-name{font-size:1.16rem; font-weight:800; color:var(--teal-900)}
+.sch-tag{flex:0 0 auto; font-size:.89rem; font-weight:800; text-transform:uppercase;
+  letter-spacing:.06em; padding:5px 9px; border-radius:999px;
+  background:var(--teal-100); color:var(--teal-900)}
+.sch.dental .sch-tag{background:#f6e7cd; color:#5c3d09}
+.sch-why{font-size:.99rem; color:var(--muted)}
+.sch-amt{margin-top:auto; padding-top:4px}
+.sch-amt b{display:block; font-size:1.6rem; font-weight:800; color:var(--teal-900);
+  letter-spacing:-.02em}
+.sch-amt .illus{display:inline-block; margin-top:4px; font-size:.89rem; font-weight:800;
+  text-transform:uppercase; letter-spacing:.06em; color:#5a4406;
+  background:var(--amber-bg); border:1px solid var(--amber-line);
+  padding:3px 8px; border-radius:6px}
+.sch .btn{width:100%}
+
+/* ============================ savings line ============================ */
+.results-zone{padding-top:20px}
+.savings{background:var(--teal-800); color:#fff; border-radius:var(--r);
+  padding:24px 28px; box-shadow:var(--shadow); margin-bottom:22px;
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 22px;
+  border:1px solid var(--teal-900)}
+.savings-main{font-size:1.85rem; font-weight:800; letter-spacing:-.02em; line-height:1.2}
+.savings-main .amt{font-size:2.5rem; color:#ffe9a8}
+.savings-sub{font-size:1rem; color:#e2f0f0; flex:1 1 320px; min-width:240px}
+.savings-sub .illus-w{display:inline-block; margin-top:6px; font-size:.89rem; font-weight:800;
+  text-transform:uppercase; letter-spacing:.06em;
+  background:#0a3f42; border:1px solid #7fb0b2; padding:3px 8px; border-radius:6px; color:#fff}
+
+/* ============================ results bar ============================ */
+.res-bar{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+  gap:14px; margin-bottom:14px}
+.res-bar-l h2{font-size:1.4rem; color:var(--teal-900)}
+.res-bar-l p{margin-top:4px; color:var(--muted); font-size:.99rem}
+.sorts{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+.sort-lb{font-weight:700; font-size:.98rem; color:var(--muted); margin-right:2px}
+.sort{min-height:var(--tap); padding:10px 16px; border-radius:999px;
+  border:2px solid var(--line); background:#fff; color:var(--ink); font-weight:700;
+  font-size:.97rem}
+.sort:hover{border-color:var(--teal-700)}
+.sort[aria-pressed="true"]{background:var(--teal-800); border-color:var(--teal-800); color:#fff}
+
+/* ============================ provider cards ============================ */
+.cards{display:flex; flex-direction:column; gap:16px}
+.card{background:#fff; border:1px solid var(--line); border-radius:var(--r);
+  box-shadow:var(--shadow); overflow:hidden}
+.card.hl{border-color:var(--teal-700); box-shadow:0 0 0 3px var(--teal-100),var(--shadow)}
+.card-btn{width:100%; background:transparent; border:0; padding:20px 22px; text-align:left;
+  display:grid; gap:14px 20px; grid-template-columns:minmax(0,1fr) auto; align-items:start}
+.card-btn:hover{background:var(--teal-050)}
+.c-l{min-width:0}
+.c-name{font-size:1.24rem; font-weight:800; color:var(--teal-900); margin-bottom:8px;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.rank{flex:0 0 auto; font-size:.89rem; font-weight:800; letter-spacing:.06em;
+  text-transform:uppercase; background:var(--amber-bg); color:#5a4406;
+  border:1px solid var(--amber-line); padding:4px 9px; border-radius:6px}
+.badge{display:inline-flex; align-items:center; gap:7px; font-size:.89rem; font-weight:800;
+  padding:6px 12px; border-radius:999px; border:1px solid transparent}
+.badge .dot{width:10px; height:10px; border-radius:50%; background:currentColor}
+.badge.public{background:#d3e5e6; color:#063e41; border-color:#8fb6b8}
+.badge.hsg{background:var(--blue-100); color:#0f3559; border-color:#9dbcd9}
+.badge.private{background:var(--warm-100); color:#3d342c; border-color:#c0b5a8}
+.c-meta{display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; margin-top:10px;
+  font-size:.99rem; color:var(--muted)}
+.c-meta .st{color:#6a4903; font-weight:800; letter-spacing:.04em}
+.c-meta b{color:var(--ink)}
+.c-r{text-align:right; min-width:238px}
+.full{font-size:.97rem; color:var(--muted)}
+.full .v{font-weight:700; color:#3a464a; text-decoration-thickness:1px}
+.pay{margin-top:2px}
+.pay-lb{display:block; font-size:.93rem; font-weight:700; color:var(--muted)}
+.pay-v{display:block; font-size:2.15rem; font-weight:800; color:var(--teal-800);
+  letter-spacing:-.03em; line-height:1.14}
+.pay-v.free{color:#0a5c33}
+.prov{display:inline-block; margin-top:7px; font-size:.89rem; font-weight:800;
+  letter-spacing:.05em; text-transform:uppercase; padding:4px 9px; border-radius:6px;
+  border:1px solid var(--line); background:#f6f9f9; color:#37474b}
+.prov.est{background:var(--warm-100); border-color:#bfae9c; color:#4a3a2a}
+.prov.pub{background:#dcecec; border-color:#8fb6b8; color:#063e41}
+.c-open{display:block; margin-top:9px; font-size:.93rem; font-weight:700; color:var(--teal-700)}
+.card[aria-expanded] .c-open::after{content:" ▾"}
+.card.open .c-open::after{content:" ▴"}
+
+.det{border-top:1px solid var(--line-soft); background:#fbfdfd; padding:20px 22px;
+  display:grid; gap:20px; grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.det[hidden]{display:none}
+.det h4{margin:0 0 8px; font-size:1.02rem; color:var(--teal-900)}
+.det p{font-size:.99rem; color:var(--muted); margin-bottom:6px}
+.hrs{font-size:.99rem}
+.hrs div{display:flex; justify-content:space-between; gap:14px; padding:4px 0;
+  border-bottom:1px dashed var(--line-soft); max-width:340px}
+.rev{background:#fff; border:1px solid var(--line-soft); border-radius:var(--r-sm);
+  padding:12px 14px; margin-bottom:10px}
+.rev .rv-t{display:flex; justify-content:space-between; gap:10px; font-size:.92rem;
+  font-weight:800; color:var(--ink); margin-bottom:4px}
+.rev .rv-t .st{color:#6a4903}
+.rev q{font-size:.99rem; color:var(--muted); font-style:normal}
+.calc{grid-column:1/-1; background:var(--teal-050); border:1px solid var(--teal-100);
+  border-radius:var(--r-sm); padding:14px 16px; font-size:1.02rem}
+.calc b{color:var(--teal-900)}
+.calc .illus-i{display:inline-block; margin-left:8px; font-size:.89rem; font-weight:800;
+  text-transform:uppercase; letter-spacing:.05em; background:var(--amber-bg);
+  border:1px solid var(--amber-line); color:#5a4406; padding:2px 7px; border-radius:5px}
+
+/* ============================ map ============================ */
+.map-sec{padding:34px 0 8px}
+.map-panel{display:grid; gap:0; grid-template-columns:minmax(0,1fr) 300px;
+  background:#fff; border:1px solid var(--line); border-radius:var(--r);
+  box-shadow:var(--shadow); overflow:hidden}
+.map-stage{position:relative; background:#eaf3f4; min-height:520px}
+
+/* ---- real Leaflet map ---- */
+#leaflet{position:absolute; inset:0; width:100%; height:100%; min-height:480px;
+  background:#eaf3f4; z-index:1}
+#leaflet[hidden]{display:none}
+.leaflet-container{font:inherit; background:#eaf3f4}
+.leaflet-container a{color:var(--teal-800)}
+.leaflet-popup-content-wrapper{border-radius:var(--r-sm); box-shadow:var(--shadow-lg)}
+.leaflet-popup-content{margin:14px 16px; font-size:.98rem; line-height:1.5}
+.leaflet-control-zoom a{width:40px!important; height:40px!important;
+  line-height:40px!important; font-size:1.3rem!important; color:var(--teal-900)!important}
+.leaflet-bar a:focus-visible{outline:4px solid var(--focus); outline-offset:1px}
+/* marker: same visual language as the schematic pin it replaces */
+.mk{background:transparent; border:0}
+.mk-d{width:34px; height:34px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg);
+  border:3px solid #fff; box-shadow:0 2px 7px rgba(0,0,0,.4);
+  display:flex; align-items:center; justify-content:center; transition:transform .12s ease}
+.mk-d span{transform:rotate(45deg); color:#fff; font-weight:800; font-size:.9rem}
+.mk-public .mk-d{background:var(--teal-800)}
+.mk-hsg .mk-d{background:#2a6fb0}
+.mk-private .mk-d{background:#4f4539}
+.mk.on .mk-d{transform:rotate(-45deg) scale(1.28); box-shadow:0 4px 14px rgba(0,0,0,.5);
+  outline:4px solid var(--focus); outline-offset:2px}
+.pop-n{font-weight:800; color:var(--teal-900); font-size:1.04rem; display:block;
+  margin-bottom:3px}
+.pop-a{color:var(--muted); font-size:.9rem; display:block; margin-bottom:8px}
+.pop-p{display:flex; align-items:baseline; gap:8px; padding-top:8px;
+  border-top:1px solid var(--line-soft)}
+.pop-p .lb{font-size:.88rem; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.05em}
+.pop-p .v{font-size:1.3rem; font-weight:800; color:var(--teal-900)}
+.pop-p .v.free{color:#0a6b2f}
+.pop-b{margin-top:10px; width:100%; min-height:44px; border-radius:var(--r-sm);
+  border:2px solid var(--teal-700); background:#fff; color:var(--teal-900);
+  font-weight:700; font-size:.94rem; padding:9px 12px}
+.pop-b:hover{background:var(--teal-050)}
+.map-loading{position:absolute; inset:0; z-index:2; display:flex;
+  align-items:center; justify-content:center; background:#eaf3f4;
+  color:var(--muted); font-weight:700; font-size:1rem}
+.map-loading[hidden]{display:none}
+.map-tools{margin-bottom:14px}
+.map-tools .btn-fit{width:100%; min-height:44px; padding:10px 14px;
+  border-radius:var(--r-sm); border:2px solid var(--teal-700);
+  background:#fff; color:var(--teal-900); font-weight:700; font-size:.95rem}
+.map-tools .btn-fit:hover{background:var(--teal-050)}
+.map-side{padding:20px; border-left:1px solid var(--line); background:#fbfdfd}
+.map-side h3{font-size:1.06rem; color:var(--teal-900); margin-bottom:12px}
+.legend li{display:flex; align-items:center; gap:11px; padding:9px 0; font-size:1rem;
+  font-weight:700}
+.legend .sw{width:20px; height:20px; border-radius:5px; border:2px solid #fff;
+  box-shadow:0 0 0 1px var(--line)}
+.legend .p-public{background:var(--teal-800)}
+.legend .p-hsg{background:#2a6fb0}
+.legend .p-private{background:#4f4539}
+.map-note{margin-top:14px; padding-top:14px; border-top:1px solid var(--line-soft);
+  font-size:.92rem; color:var(--muted)}
+
+/* ============================ stubs + footer ============================ */
+.stubs{padding:34px 0 10px}
+.stub-list{display:grid; gap:14px; grid-template-columns:repeat(3,minmax(0,1fr))}
+.stub{background:#fff; border:1px dashed var(--line); border-radius:var(--r);
+  padding:16px 18px}
+.stub .sb-t{display:flex; align-items:center; gap:9px; font-weight:800; font-size:1.04rem;
+  color:var(--ink); margin-bottom:6px}
+.stub .sb-tag{font-size:.89rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
+  background:var(--warm-100); color:#463c31; border:1px solid #c3b7a9;
+  padding:3px 8px; border-radius:5px}
+.stub p{font-size:.96rem; color:var(--muted)}
+.ftr{background:var(--teal-900); color:#e8f2f2; margin-top:40px; padding:38px 0 30px}
+.ftr h2{font-size:1.45rem; color:#fff; margin-bottom:8px}
+.ftr-lede{font-size:1.02rem; color:#d7e9e9; max-width:78ch; margin-bottom:20px}
+.db-list{display:grid; gap:16px; grid-template-columns:repeat(4,minmax(0,1fr))}
+.db{background:rgba(255,255,255,.075); border:1px solid rgba(255,255,255,.26);
+  border-radius:var(--r); padding:16px 18px}
+.db .db-n{display:inline-flex; align-items:center; justify-content:center;
+  width:32px; height:32px; border-radius:50%; background:#ffe9a8; color:#3d2c00;
+  font-weight:800; font-size:1rem; margin-bottom:10px}
+.db h3{font-size:1.06rem; color:#fff; margin-bottom:6px}
+.db p{font-size:.95rem; color:#dcecec; margin-bottom:10px}
+.db .db-s{display:inline-block; font-size:.89rem; font-weight:800; letter-spacing:.06em;
+  text-transform:uppercase; padding:4px 9px; border-radius:999px;
+  background:#ffe9a8; color:#3d2c00}
+.db .db-s.later{background:#fff; color:#08383b}
+.ftr-fine{margin-top:22px; padding-top:18px; border-top:1px solid rgba(255,255,255,.24);
+  font-size:.94rem; color:#d3e6e7; max-width:92ch}
+
+/* ============================ chat ============================ */
+/* perfectly circular launcher: fixed square box, label is screen-reader only */
+.chat-fab{position:fixed; right:22px; bottom:22px; z-index:60;
+  width:76px; height:76px; padding:0; border-radius:50%; border:3px solid #fff;
+  background:var(--teal-800); color:#fff; box-shadow:var(--shadow-lg);
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .15s ease, background .15s ease}
+.chat-fab:hover{background:var(--teal-900); transform:scale(1.05)}
+.chat-fab svg{display:block}
+.chat-fab[aria-expanded="true"]{display:none}
+.chat{position:fixed; right:22px; bottom:22px; z-index:70;
+  width:var(--cw, var(--cw-base, 380px)); height:var(--ch,560px);
+  max-width:calc(100vw - 32px); max-height:min(86vh,760px);
+  min-width:320px; min-height:360px;
+  background:#fff; border:1px solid var(--teal-700); border-radius:22px;
+  box-shadow:var(--shadow-lg); display:flex; flex-direction:column; overflow:hidden;
+  animation:fade .15s ease-out}
+.chat[hidden]{display:none}
+
+/* full-screen mode: fills the viewport, squares off the corners */
+.chat.full{right:0; bottom:0; top:0; left:0;
+  width:auto !important; height:auto !important;
+  min-width:0; min-height:0; max-width:none; max-height:none;
+  border-radius:0; border:0}
+.chat.full .chat-rs{display:none}
+.chat.full .chat-log{padding:20px max(20px, calc((100vw - 820px) / 2))}
+.chat.full .chips{padding-left:max(14px, calc((100vw - 820px) / 2));
+  padding-right:max(14px, calc((100vw - 820px) / 2))}
+.chat.full .chat-form{padding-left:max(14px, calc((100vw - 820px) / 2));
+  padding-right:max(14px, calc((100vw - 820px) / 2))}
+
+/* drag handle, top-left corner: the only free edge when anchored bottom-right */
+.chat-rs{position:absolute; left:0; top:0; width:30px; height:30px; z-index:3;
+  cursor:nwse-resize; touch-action:none; background:transparent;
+  border:0; padding:0; border-radius:22px 0 0 0}
+.chat-rs::after{content:''; position:absolute; left:9px; top:9px;
+  width:12px; height:12px; border-left:3px solid rgba(255,255,255,.75);
+  border-top:3px solid rgba(255,255,255,.75); border-radius:4px 0 0 0}
+.chat-rs:hover::after{border-color:#fff}
+.chat-rs:focus-visible{outline:4px solid var(--focus); outline-offset:-4px}
+body.chat-resizing{user-select:none; cursor:nwse-resize}
+.chat-hd{background:var(--teal-800); color:#fff; padding:15px 16px;
+  display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+.chat-hd h2{font-size:1.1rem}
+.chat-hd p{font-size:.89rem; color:#dceded; margin-top:2px}
+.chat-hd-r{display:flex; align-items:center; gap:6px; flex:0 0 auto}
+.fsz{display:flex; gap:4px}
+.fsz-b{min-width:48px; min-height:48px; border-radius:8px; border:2px solid rgba(255,255,255,.6);
+  background:transparent; color:#fff; font-weight:800; font-size:.89rem; padding:0 4px}
+.fsz-b[aria-pressed="true"]{background:#fff; color:var(--teal-900); border-color:#fff}
+.chat-x,.chat-fs{min-width:48px; min-height:48px; border-radius:8px;
+  border:2px solid rgba(255,255,255,.6); background:transparent; color:#fff;
+  font-weight:800; font-size:1.15rem; line-height:1;
+  display:flex; align-items:center; justify-content:center}
+.chat-x:hover,.chat-fs:hover,.fsz-b:hover{background:rgba(255,255,255,.2)}
+.chat-fs svg{display:block; pointer-events:none}
+.chat-fs .ic-min{display:none}
+.chat.full .chat-fs .ic-min{display:block}
+.chat.full .chat-fs .ic-max{display:none}
+.chat-log{flex:1 1 auto; overflow-y:auto; padding:14px; background:#f7fbfb;
+  display:flex; flex-direction:column; gap:12px; min-height:180px}
+.msg{max-width:92%; padding:13px 16px; border-radius:18px; font-size:var(--cfs,.98rem);
+  line-height:1.55}
+.msg.bot{background:#fff; border:1px solid var(--line); border-bottom-left-radius:6px;
+  align-self:flex-start; color:var(--ink)}
+.msg.me{background:var(--teal-800); color:#fff; border-bottom-right-radius:6px;
+  align-self:flex-end; font-weight:600}
+.msg b{color:var(--teal-900)}
+.msg.me b{color:#ffe9a8}
+.msg ul{margin:8px 0 0; display:flex; flex-direction:column; gap:6px}
+.msg li{position:relative; padding-left:20px}
+.msg li::before{content:"•"; position:absolute; left:4px; color:var(--teal-700); font-weight:800}
+.msg .m-illus{display:inline-block; margin-top:9px; font-size:.89rem; font-weight:800;
+  text-transform:uppercase; letter-spacing:.05em; background:var(--amber-bg);
+  border:1px solid var(--amber-line); color:#5a4406; padding:2px 7px; border-radius:5px}
+.typing{align-self:flex-start; background:#fff; border:1px solid var(--line);
+  border-radius:18px; border-bottom-left-radius:6px; padding:13px 16px; display:flex; gap:6px}
+.typing i{width:9px; height:9px; border-radius:50%; background:#7d9a9c; display:block;
+  animation:blip 1s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.18s}
+.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blip{0%,100%{opacity:.35}50%{opacity:1}}
+.chips{display:flex; flex-direction:column; gap:8px; padding:12px 14px;
+  border-top:1px solid var(--line-soft); background:#fff}
+.chip{min-height:var(--tap); text-align:left; padding:11px 14px; border-radius:var(--r-sm);
+  border:2px solid var(--teal-700); background:#fff; color:var(--teal-900);
+  font-weight:700; font-size:var(--cfs,.96rem); line-height:1.4}
+.chip:hover{background:var(--teal-050)}
+.chat-form{display:flex; gap:8px; padding:12px 14px; border-top:1px solid var(--line-soft)}
+.chat-form input{flex:1 1 auto; min-width:0; min-height:var(--tap); padding:10px 18px;
+  border-radius:999px; border:2px solid var(--line); font-size:var(--cfs,1rem)}
+.chat-form input:hover{border-color:var(--teal-700)}
+.chat-send{padding:10px 20px; border-radius:999px; font-size:var(--cfs,.96rem)}
+.chat.fs2{--cfs:1.1rem; --cw-base:430px}
+.chat.fs3{--cfs:1.26rem; --cw-base:470px}
+
+/* ============================ responsive ============================ */
+@media (max-width:1080px){
+  .schemes{grid-template-columns:1fr}
+  .db-list,.stub-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .map-panel{grid-template-columns:1fr}
+  .map-side{border-left:0; border-top:1px solid var(--line)}
+}
+@media (max-width:560px){
+  .chat:not(.full){width:calc(100vw - 24px); height:min(76vh,620px)}
+  .chat-rs{display:none}
+}
+@media (max-width:820px){
+  .hdr-in{flex-wrap:wrap; row-gap:12px}
+  .hdr-r{width:100%; justify-content:space-between; gap:10px}
+  .lang-sel{min-width:0; flex:1 1 auto}
+  .lang-lb{display:none}
+  .hdr-div{display:none}
+  .acct-menu{right:0; width:min(290px, calc(100vw - 48px))}
+  .search{grid-template-columns:1fr}
+  .card-btn{grid-template-columns:1fr}
+  .c-r{text-align:left; min-width:0}
+  .det{grid-template-columns:1fr}
+  .db-list,.stub-list{grid-template-columns:1fr}
+  .savings-main{font-size:1.5rem}
+  .savings-main .amt{font-size:2rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s!important; transition-duration:.001s!important}
+}
+@media print{.chat-fab,.chat,.banner-x{display:none}}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+
+<!-- 1. Disclaimer banner -->
+<div class="banner" id="banner" role="region" aria-label="Prototype notice">
+  <div class="banner-in">
+    <span class="banner-ico" aria-hidden="true">!</span>
+    <p class="banner-tx" id="bannerTx"></p>
+    <button type="button" class="banner-x" id="bannerX"></button>
+  </div>
+</div>
+
+<!-- 2. Header -->
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="mark">
+      <span class="mark-badge" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><path d="M8 17h3.4l2.1-5.2 3.2 9.4 2.6-4.2H24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      </span>
+      <span class="mark-tx">
+        <span class="mark-name">CareCompare</span>
+        <span class="mark-sub" id="markSub"></span>
+      </span>
+    </div>
+    <div class="hdr-r">
+      <div class="lang">
+        <label class="lang-lb" for="langSel" id="langLb"></label>
+        <select class="lang-sel" id="langSel">
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+          <option value="ms">Melayu</option>
+          <option value="ta">தமிழ்</option>
+        </select>
+      </div>
+
+      <span class="hdr-div" aria-hidden="true"></span>
+
+      <button type="button" class="btn-signin" id="signInBtn"></button>
+
+      <div class="acct">
+        <button type="button" class="acct-btn" id="acctBtn"
+                aria-expanded="false" aria-controls="acctMenu">
+          <img id="acctImg" src="" alt="">
+        </button>
+        <div class="acct-menu" id="acctMenu" role="dialog"
+             aria-labelledby="acctNm" hidden>
+          <div class="acct-who">
+            <img id="acctImg2" src="" alt="">
+            <span>
+              <span class="acct-nm" id="acctNm"></span><br>
+              <span class="acct-sub" id="acctSub"></span>
+            </span>
+          </div>
+          <ul class="acct-facts" id="acctFacts"></ul>
+          <span class="acct-tag" id="acctTag"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 3. Search -->
+  <section class="search-wrap" aria-labelledby="searchH">
+    <div class="wrap">
+      <h1 class="page-h" id="searchH"></h1>
+      <p class="page-sub" id="searchSub"></p>
+      <form class="search" id="searchForm" autocomplete="off">
+        <div class="f f-tx">
+          <label for="tx" id="lbTx"></label>
+          <input type="text" id="tx" role="combobox" aria-expanded="false" aria-controls="acList" aria-autocomplete="list" aria-describedby="acHint">
+          <span class="vh" id="acHint"></span>
+          <ul class="ac" id="acList" role="listbox" tabindex="-1" hidden></ul>
+        </div>
+        <div class="f f-rg">
+          <label for="rg" id="lbRg"></label>
+          <select id="rg"></select>
+        </div>
+        <div class="f f-go">
+          <button type="submit" class="btn btn-pri" id="goBtn"></button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 4. My Schemes -->
+  <section class="schemes-wrap" aria-labelledby="schH">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="schH"></h2>
+        <p id="schSub"></p>
+      </div>
+      <div class="schemes" id="schemes"></div>
+    </div>
+  </section>
+
+  <div class="wrap results-zone">
+    <!-- 5. Savings headline -->
+    <section class="savings" id="savings" aria-live="polite"></section>
+
+    <!-- 6. Results -->
+    <section aria-labelledby="resH">
+      <div class="res-bar">
+        <div class="res-bar-l">
+          <h2 id="resH"></h2>
+          <p id="resCount"></p>
+        </div>
+        <div class="sorts" role="group" id="sortGroup" aria-labelledby="sortLb">
+          <span class="sort-lb" id="sortLb"></span>
+          <button type="button" class="sort" data-sort="pay" aria-pressed="true"></button>
+          <button type="button" class="sort" data-sort="distance" aria-pressed="false"></button>
+          <button type="button" class="sort" data-sort="rating" aria-pressed="false"></button>
+        </div>
+      </div>
+      <ul class="cards" id="cards"></ul>
+    </section>
+
+    <!-- 7. Map -->
+    <section class="map-sec" aria-labelledby="mapH">
+      <div class="sec-head">
+        <h2 id="mapH"></h2>
+        <p id="mapSub"></p>
+      </div>
+      <div class="map-panel">
+        <div class="map-stage" id="mapStage">
+          <!-- Real map: Leaflet + Esri Light Gray Canvas tiles. -->
+          <div id="leaflet" role="application" aria-label="Clinic map"></div>
+          <div class="map-loading" id="mapLoading"><span id="mapLoadingTx"></span></div>
+
+        </div>
+        <div class="map-side">
+          <div class="map-tools">
+            <button type="button" class="btn-fit" id="mapFit"></button>
+          </div>
+          <h3 id="legH"></h3>
+          <ul class="legend" id="legend"></ul>
+          <p class="map-note" id="mapNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Out of scope stubs -->
+    <section class="stubs" aria-labelledby="stubH">
+      <div class="sec-head">
+        <h2 id="stubH"></h2>
+        <p id="stubSub"></p>
+      </div>
+      <ul class="stub-list" id="stubList"></ul>
+    </section>
+  </div>
+</main>
+
+<!-- Footer: how we build the price database -->
+<footer class="ftr">
+  <div class="wrap">
+    <h2 id="dbH"></h2>
+    <p class="ftr-lede" id="dbLede"></p>
+    <ol class="db-list" id="dbList"></ol>
+    <p class="ftr-fine" id="ftrFine"></p>
+  </div>
+</footer>
+
+<!-- Chat launcher + panel -->
+<button type="button" class="chat-fab" id="chatFab" aria-expanded="false" aria-controls="chatPanel">
+  <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-5.2A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.5" cy="12" r="1.3" fill="currentColor"/><circle cx="13" cy="12" r="1.3" fill="currentColor"/><circle cx="16.5" cy="12" r="1.3" fill="currentColor"/></svg>
+  <span class="vh" id="fabLb"></span>
+</button>
+
+<div class="chat" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" hidden>
+  <div class="chat-hd">
+    <div>
+      <h2 id="chatTitle"></h2>
+      <p id="chatSubT"></p>
+    </div>
+    <div class="chat-hd-r">
+      <div class="fsz" role="group" aria-labelledby="fszLb">
+        <span class="vh" id="fszLb"></span>
+        <button type="button" class="fsz-b" data-fsz="1" aria-pressed="true">A</button>
+        <button type="button" class="fsz-b" data-fsz="2" aria-pressed="false">A+</button>
+        <button type="button" class="fsz-b" data-fsz="3" aria-pressed="false">A++</button>
+      </div>
+      <button type="button" class="chat-fs" id="chatFs" aria-pressed="false">
+        <svg class="ic-max" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="ic-min" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="chat-x" id="chatX"></button>
+    </div>
+  </div>
+  <button type="button" class="chat-rs" id="chatRs"></button>
+  <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-atomic="false"></div>
+  <div class="chips" id="chips"></div>
+  <form class="chat-form" id="chatForm">
+    <label class="vh" for="chatIn" id="chatInLb"></label>
+    <input type="text" id="chatIn" autocomplete="off">
+    <button type="submit" class="btn btn-pri chat-send" id="chatSend"></button>
+  </form>
+</div>
+
+<!-- Generic modal -->
+<div class="modal-bd" id="modalBd" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalH" id="modal">
+    <h2 id="modalH"></h2>
+    <div id="modalBody"></div>
+    <p class="modal-fine" id="modalFine"></p>
+    <div class="modal-acts">
+      <button type="button" class="btn btn-pri" id="modalOk"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   CareCompare — offline pitch prototype.
+   PROVIDERS, PRICES, RATINGS, REVIEWS ARE FICTIONAL PLACEHOLDER DATA.
+   Government scheme names are real; every subsidy figure is ILLUSTRATIVE.
+   ========================================================================== */
+'use strict';
+
+/* --------------------------------------------------------------- regions */
+/* x,y = position on the stylised map (0-100 space), also drives distance. */
+var REGIONS = [
+  { id:'north',   x:47, y:17 },
+  { id:'south',   x:50, y:83 },
+  { id:'east',    x:80, y:52 },
+  { id:'west',    x:19, y:55 },
+  { id:'central', x:49, y:50 }
+];
+
+/* ------------------------------------------------------------ treatments */
+var TREATMENTS = [
+  { id:'gp-consult',       kind:'medical' },
+  { id:'health-screening', kind:'medical' },
+  { id:'blood-test',       kind:'medical' },
+  { id:'chronic-followup', kind:'medical' },
+  { id:'vaccination',      kind:'medical' },
+  { id:'scaling',          kind:'dental'  },
+  { id:'extraction',       kind:'dental'  },
+  { id:'dentures',         kind:'dental'  },
+  { id:'filling',          kind:'dental'  },
+  { id:'dental-xray',      kind:'dental'  }
+];
+
+/* -------------------------------------------------------------- providers
+   type: public | hsg | private
+   chas: private clinic participates in CHAS (affects subsidy, not price source)
+   src : provenance of the PRICE  -> published | clinic | surveyed | estimated
+   fees: exact figure (public/hsg) OR [low,high] range (private)            */
+var PROVIDERS = [
+  /* =============================== EAST =============================== */
+  { id:'p-bedokres', name:'Bedok Reservoir Community Polyclinic', type:'public',
+    region:'east', x:74, y:47, rating:3.9, reviews:812, src:'published',
+    address:'Blk 744 Bedok Reservoir Road, #01-22, Singapore 470744',
+    hours:[['mf','8:00 am – 4:30 pm'],['sa','8:00 am – 12:30 pm'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':118,'blood-test':66,'chronic-followup':92,
+           'vaccination':30,'scaling':41,'extraction':58,'filling':64,'dental-xray':34 },
+    rev:['Long queue in the morning but the fees are very reasonable.',
+         'Nurse explained my subsidy clearly before I paid.'] },
+
+  { id:'p-simei', name:'Simei East Community Polyclinic', type:'public',
+    region:'east', x:85, y:45, rating:4.0, reviews:603, src:'published',
+    address:'22 Simei Street 4, #02-08, Singapore 529870',
+    hours:[['mf','8:00 am – 4:30 pm'],['sa','8:00 am – 12:30 pm'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':118,'blood-test':66,'chronic-followup':92,
+           'vaccination':30,'scaling':41,'extraction':58,'filling':64 },
+    rev:['Booked through the app, waited about twenty minutes.',
+         'Dental chair available same week for scaling.'] },
+
+  { id:'p-eastpoint', name:'Eastpoint Community Dental Centre', type:'public',
+    region:'east', x:78, y:58, rating:4.2, reviews:1147, src:'published',
+    address:'3 Eastpoint Health Way, Level 2, Singapore 529420',
+    hours:[['mf','8:30 am – 5:30 pm'],['sa','8:30 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'scaling':62,'extraction':95,'dentures':690,'filling':78,'dental-xray':38 },
+    rev:['Dentist was patient with my mother who is hard of hearing.',
+         'Denture fitting took three visits but the price was clear upfront.'] },
+
+  { id:'h-bedokcentral', name:'Bedok Central Family Clinic', type:'hsg',
+    region:'east', x:76, y:52, rating:4.6, reviews:388, src:'clinic',
+    address:'Blk 212 Bedok North Street 1, #01-146, Singapore 460212',
+    hours:[['mf','8:00 am – 9:00 pm'],['sa','8:00 am – 2:00 pm'],['su','9:00 am – 12:00 pm']],
+    fees:{ 'gp-consult':42,'health-screening':96,'blood-test':52,'chronic-followup':74,
+           'vaccination':28 },
+    rev:['Same doctor every visit, he remembers my medication.',
+         'Enrolled in Healthier SG here, screening cost me nothing.'] },
+
+  { id:'h-tampinesrise', name:'Tampines Rise Family Practice', type:'hsg',
+    region:'east', x:83, y:38, rating:4.4, reviews:512, src:'clinic',
+    address:'Blk 866A Tampines Street 83, #01-04, Singapore 521866',
+    hours:[['mf','8:30 am – 8:30 pm'],['sa','8:30 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':102,'blood-test':56,'chronic-followup':78,
+           'vaccination':30 },
+    rev:['Clinic called to remind me about my follow-up.',
+         'Wheelchair access is step-free from the lift lobby.'] },
+
+  { id:'v-tampinessmile', name:'Tampines Smile Dental Surgery', type:'private',
+    region:'east', x:86, y:41, rating:4.5, reviews:641, chas:true, src:'surveyed',
+    address:'Blk 137 Tampines Street 11, #01-38, Singapore 521137',
+    hours:[['mf','9:30 am – 8:00 pm'],['sa','9:30 am – 4:00 pm'],['su','Closed']],
+    fees:{ 'scaling':[95,135],'extraction':[150,220],'dentures':[1250,1900],
+           'filling':[130,190],'dental-xray':[45,85] },
+    rev:['They checked my CHAS card and applied the subsidy at the counter.',
+         'Evening slots make it easy after work.'] },
+
+  { id:'v-siglapbay', name:'Siglap Bay Dental Studio', type:'private',
+    region:'east', x:72, y:62, rating:4.8, reviews:295, chas:false, src:'estimated',
+    address:'918 East Coast Road, #02-05, Singapore 459116',
+    hours:[['mf','10:00 am – 7:00 pm'],['sa','10:00 am – 5:00 pm'],['su','Closed']],
+    fees:{ 'scaling':[130,180],'extraction':[210,300],'dentures':[1800,2600],
+           'filling':[180,260],'dental-xray':[60,110] },
+    rev:['Very modern clinic, gentle hygienist, but it is not cheap.',
+         'No government subsidy accepted here, paid in full myself.'] },
+
+  { id:'v-eastvale', name:'Eastvale Family Dental Care', type:'private',
+    region:'east', x:81, y:57, rating:4.3, reviews:473, chas:true, src:'surveyed',
+    address:'Blk 445 Pasir Ris Drive 6, #01-12, Singapore 510445',
+    hours:[['mf','9:00 am – 6:30 pm'],['sa','9:00 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'scaling':[88,120],'extraction':[140,200],'dentures':[1200,1750],
+           'filling':[120,175],'dental-xray':[40,75] },
+    rev:['Front desk printed a breakdown of what CHAS covered.',
+         'Waited a while past my appointment time.'] },
+
+  { id:'v-eastshore', name:'Eastshore Medical & Wellness Centre', type:'private',
+    region:'east', x:70, y:44, rating:4.4, reviews:238, chas:false, src:'estimated',
+    address:'50 Marine Parade Central, #04-01, Singapore 449269',
+    hours:[['mf','8:30 am – 6:00 pm'],['sa','9:00 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'gp-consult':[70,110],'health-screening':[220,420],'blood-test':[95,170],
+           'chronic-followup':[130,200],'vaccination':[48,85] },
+    rev:['Almost no waiting, but I paid four times the polyclinic rate.',
+         'Detailed screening report emailed the next day.'] },
+
+  /* ============================== CENTRAL ============================== */
+  { id:'p-kallangbahru', name:'Kallang Bahru Community Polyclinic', type:'public',
+    region:'central', x:52, y:47, rating:3.8, reviews:1024, src:'published',
+    address:'Blk 66 Kallang Bahru, #01-540, Singapore 339351',
+    hours:[['mf','8:00 am – 4:30 pm'],['sa','8:00 am – 12:30 pm'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':118,'blood-test':66,'chronic-followup':92,
+           'vaccination':30,'scaling':41,'extraction':58,'filling':64,'dental-xray':34 },
+    rev:['Crowded but efficient, I was out in under an hour.',
+         'Pharmacy queue is the slowest part of the visit.'] },
+
+  { id:'p-newtoncrest', name:'Newton Crest Public Health Clinic', type:'public',
+    region:'central', x:45, y:44, rating:4.1, reviews:566, src:'published',
+    address:'12 Newton Crest Link, #01-03, Singapore 229899',
+    hours:[['mf','8:00 am – 4:30 pm'],['sa','Closed'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':118,'blood-test':66,'chronic-followup':92,
+           'vaccination':30,'dental-xray':34 },
+    rev:['Small clinic, friendly staff, no dental service here.',
+         'Screening was free for me under Screen for Life.'] },
+
+  { id:'p-riverdale', name:'Riverdale Community Dental Centre', type:'public',
+    region:'central', x:55, y:54, rating:4.0, reviews:1533, src:'published',
+    address:'8 Riverdale Health Avenue, Level 3, Singapore 168742',
+    hours:[['mf','8:30 am – 5:30 pm'],['sa','8:30 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'scaling':62,'extraction':95,'dentures':690,'filling':78,'dental-xray':38 },
+    rev:['Referred here for a difficult extraction, handled well.',
+         'Fees are published on the wall which I appreciated.'] },
+
+  { id:'h-orchidcentral', name:'Orchid Central Family Clinic', type:'hsg',
+    region:'central', x:48, y:52, rating:4.5, reviews:427, src:'clinic',
+    address:'Blk 79 Toa Payoh Lorong 4, #01-25, Singapore 310079',
+    hours:[['mf','8:30 am – 8:00 pm'],['sa','8:30 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'gp-consult':40,'health-screening':94,'blood-test':50,'chronic-followup':72,
+           'vaccination':26 },
+    rev:['My Healthier SG health plan was set up in one sitting.',
+         'Doctor spent fifteen minutes going through my blood results.'] },
+
+  { id:'v-novacentral', name:'Nova Central Medical Suites', type:'private',
+    region:'central', x:46, y:49, rating:4.7, reviews:352, chas:false, src:'estimated',
+    address:'8 Shenton Link, #12-01, Singapore 018981',
+    hours:[['mf','8:30 am – 6:00 pm'],['sa','9:00 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'gp-consult':[80,120],'health-screening':[280,520],'blood-test':[110,190],
+           'chronic-followup':[150,240],'vaccination':[55,95] },
+    rev:['Concierge service, premium price to match.',
+         'Good for a fast appointment when you cannot wait.'] },
+
+  { id:'v-cityorchard', name:'City Orchard Dental Boutique', type:'private',
+    region:'central', x:44, y:53, rating:4.6, reviews:508, chas:false, src:'estimated',
+    address:'391 Orchard Turn, #05-12, Singapore 238873',
+    hours:[['mf','10:00 am – 8:00 pm'],['sa','10:00 am – 5:00 pm'],['su','Closed']],
+    fees:{ 'scaling':[140,200],'extraction':[220,320],'dentures':[2000,2900],
+           'filling':[190,280],'dental-xray':[65,120] },
+    rev:['Beautiful clinic and painless treatment, premium fees.',
+         'They quoted me before starting, no surprises.'] },
+
+  /* =============================== WEST =============================== */
+  { id:'p-westgate', name:'Westgate Community Polyclinic', type:'public',
+    region:'west', x:20, y:52, rating:3.9, reviews:938, src:'published',
+    address:'190 Jurong Gateway Walk, #01-01, Singapore 609788',
+    hours:[['mf','8:00 am – 4:30 pm'],['sa','8:00 am – 12:30 pm'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':118,'blood-test':66,'chronic-followup':92,
+           'vaccination':30,'scaling':41,'extraction':58,'filling':64,'dental-xray':34 },
+    rev:['Very busy on Monday mornings, go early.',
+         'Same subsidised price as any other polyclinic.'] },
+
+  { id:'h-boonlaywell', name:'Boon Lay Wellness Clinic & Surgery', type:'hsg',
+    region:'west', x:14, y:57, rating:4.7, reviews:264, src:'clinic',
+    address:'Blk 221 Boon Lay Place, #01-152, Singapore 640221',
+    hours:[['mf','8:00 am – 8:00 pm'],['sa','8:00 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'gp-consult':38,'health-screening':92,'blood-test':48,'chronic-followup':70,
+           'vaccination':26 },
+    rev:['Doctor speaks Mandarin and Hokkien, my father was comfortable.',
+         'Small waiting room but the queue moves.'] },
+
+  { id:'h-clementigrove', name:'Clementi Grove Family Practice', type:'hsg',
+    region:'west', x:26, y:50, rating:4.3, reviews:339, src:'clinic',
+    address:'Blk 448 Clementi Avenue 3, #01-58, Singapore 120448',
+    hours:[['mf','8:30 am – 8:00 pm'],['sa','8:30 am – 12:30 pm'],['su','Closed']],
+    fees:{ 'gp-consult':44,'health-screening':100,'blood-test':54,'chronic-followup':76,
+           'vaccination':30 },
+    rev:['Registered for Healthier SG in about ten minutes.',
+         'Reminder SMS for my vaccination was useful.'] },
+
+  { id:'v-westlink', name:'Westlink Smile Dental Surgery', type:'private',
+    region:'west', x:22, y:60, rating:4.4, reviews:417, chas:true, src:'surveyed',
+    address:'Blk 502 Jurong West Street 51, #01-38, Singapore 640502',
+    hours:[['mf','9:30 am – 7:30 pm'],['sa','9:30 am – 3:00 pm'],['su','Closed']],
+    fees:{ 'scaling':[92,128],'extraction':[145,210],'dentures':[1300,1850],
+           'filling':[125,180],'dental-xray':[42,80] },
+    rev:['CHAS subsidy applied without any fuss.',
+         'Parking around the block is limited on weekends.'] },
+
+  /* =============================== NORTH =============================== */
+  { id:'p-woodgrove', name:'Woodgrove Community Polyclinic', type:'public',
+    region:'north', x:44, y:16, rating:3.7, reviews:1206, src:'published',
+    address:'10 Woodgrove Crescent, #01-04, Singapore 730505',
+    hours:[['mf','8:00 am – 4:30 pm'],['sa','8:00 am – 12:30 pm'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':118,'blood-test':66,'chronic-followup':92,
+           'vaccination':30,'scaling':41,'extraction':58,'filling':64,'dental-xray':34 },
+    rev:['Newly renovated, plenty of seating for elderly patients.',
+         'Dental appointment slots fill up two weeks ahead.'] },
+
+  { id:'h-northshore', name:'Northshore Family Clinic', type:'hsg',
+    region:'north', x:52, y:14, rating:4.5, reviews:298, src:'clinic',
+    address:'Blk 411 Yishun Ring Road, #01-06, Singapore 760411',
+    hours:[['mf','8:30 am – 8:30 pm'],['sa','9:00 am – 1:00 pm'],['su','9:00 am – 12:00 pm']],
+    fees:{ 'gp-consult':40,'health-screening':95,'blood-test':50,'chronic-followup':72,
+           'vaccination':28 },
+    rev:['Open on Sunday morning which is rare and helpful.',
+         'Doctor drew up a simple diet plan with me.'] },
+
+  { id:'v-northpoint', name:'Northpoint Dental Surgery', type:'private',
+    region:'north', x:49, y:22, rating:4.2, reviews:356, chas:true, src:'surveyed',
+    address:'Blk 728 Woodlands Circle, #01-733, Singapore 730728',
+    hours:[['mf','9:00 am – 7:00 pm'],['sa','9:00 am – 2:00 pm'],['su','Closed']],
+    fees:{ 'scaling':[90,125],'extraction':[148,205],'dentures':[1280,1820],
+           'filling':[128,185],'dental-xray':[45,82] },
+    rev:['Reasonable fees for a private clinic and CHAS is accepted.',
+         'The hygienist was thorough and gentle.'] },
+
+  /* =============================== SOUTH =============================== */
+  { id:'p-harbourview', name:'Harbourview Community Polyclinic', type:'public',
+    region:'south', x:48, y:80, rating:4.0, reviews:742, src:'published',
+    address:'163 Harbourview Central, #04-56, Singapore 150163',
+    hours:[['mf','8:00 am – 4:30 pm'],['sa','8:00 am – 12:30 pm'],['su','Closed']],
+    fees:{ 'gp-consult':45,'health-screening':118,'blood-test':66,'chronic-followup':92,
+           'vaccination':30,'scaling':41,'extraction':58,'filling':64,'dental-xray':34 },
+    rev:['Staff helped me apply for my CHAS card renewal.',
+         'Blood test results were ready in two days.'] },
+
+  { id:'h-southbridge', name:'Southbridge Family Medicine Clinic', type:'hsg',
+    region:'south', x:54, y:77, rating:4.4, reviews:311, src:'clinic',
+    address:'Blk 5 Telok Blangah Crescent, #01-118, Singapore 098920',
+    hours:[['mf','8:30 am – 8:00 pm'],['sa','8:30 am – 1:00 pm'],['su','Closed']],
+    fees:{ 'gp-consult':42,'health-screening':98,'blood-test':52,'chronic-followup':74,
+           'vaccination':28 },
+    rev:['Doctor took time to explain my chronic medication.',
+         'Clinic is on the ground floor, easy for my walker.'] },
+
+  { id:'v-southcoast', name:'Southcoast Dental & Denture Clinic', type:'private',
+    region:'south', x:45, y:74, rating:4.3, reviews:284, chas:true, src:'surveyed',
+    address:'Blk 37 Kim Tian Place, #01-22, Singapore 169522',
+    hours:[['mf','9:30 am – 7:00 pm'],['sa','9:30 am – 2:00 pm'],['su','Closed']],
+    fees:{ 'scaling':[96,132],'extraction':[152,215],'dentures':[1220,1780],
+           'filling':[132,188],'dental-xray':[46,84] },
+    rev:['They specialise in dentures and adjusted mine free of charge.',
+         'Explained the senior subsidy I could claim.'] }
+];
+
+/* ------------------------------------------------------- demo user profile
+   Fictional demo persona. Drives which schemes are surfaced.               */
+var PROFILE = {
+  age: 67,
+  generation: 'merdeka',
+  chas: 'orange',
+  hsgEnrolled: true,
+  hsgClinicId: 'h-bedokcentral',
+  conditions: ['hypertension'],
+  lastDentalYear: 2023
+};
+
+/* ------------------------------------------------------------- subsidy engine
+   ILLUSTRATIVE rates. Modelled on the shape of published CHAS / polyclinic
+   subsidy tiers for a Merdeka Generation, CHAS Orange demo persona, but the
+   numbers are simplified for the prototype and labelled as such throughout. */
+var SUBSIDY = {
+  /* Public clinics: subsidised citizen rate + Merdeka Generation top-up. */
+  public: {
+    'gp-consult':       { cut:0.65, cap:null, key:'sub_public_mg' },
+    'health-screening': { cut:1.00, cap:null, key:'sub_sfl' },
+    'blood-test':       { cut:0.70, cap:null, key:'sub_public_mg' },
+    'chronic-followup': { cut:0.75, cap:null, key:'sub_chas_chronic' },
+    'vaccination':      { cut:1.00, cap:null, key:'sub_nais' },
+    'scaling':          { cut:0.75, cap:null, key:'sub_public_dental_mg' },
+    'extraction':       { cut:0.75, cap:null, key:'sub_public_dental_mg' },
+    'filling':          { cut:0.75, cap:null, key:'sub_public_dental_mg' },
+    'dental-xray':      { cut:0.75, cap:null, key:'sub_public_dental_mg' },
+    'dentures':         { cut:0.75, cap:null, key:'sub_public_dental_mg' }
+  },
+  /* Healthier SG enrolled GP: flat CHAS-style subsidy per visit. */
+  hsg: {
+    'gp-consult':       { flat:26.50, key:'sub_chas_orange_gp' },
+    'health-screening': { cut:1.00,   key:'sub_hsg_screen' },
+    'blood-test':       { flat:26.50, key:'sub_chas_orange_gp' },
+    'chronic-followup': { flat:56.00, key:'sub_chas_chronic' },
+    'vaccination':      { cut:1.00,   key:'sub_hsg_vax' }
+  },
+  /* Private clinic participating in CHAS: dental band per procedure. */
+  privateChas: {
+    'scaling':      { flat:50.00, key:'sub_chas_dental_band' },
+    'extraction':   { flat:58.00, key:'sub_chas_dental_band' },
+    'filling':      { flat:55.00, key:'sub_chas_dental_band' },
+    'dental-xray':  { flat:20.00, key:'sub_chas_dental_band' },
+    'dentures':     { flat:520.00, key:'sub_senior_dentures' },
+    'gp-consult':   { flat:26.50, key:'sub_chas_orange_gp' },
+    'chronic-followup': { flat:56.00, key:'sub_chas_chronic' }
+  }
+};
+
+/* Return {low,high} full price for a provider + treatment, or null. */
+function fullPrice(p, tid){
+  var f = p.fees[tid];
+  if (f == null) return null;
+  return Array.isArray(f) ? { low:f[0], high:f[1], range:true }
+                          : { low:f, high:f, range:false };
+}
+
+/* Compute the post-subsidy figure and the one-line explanation parts. */
+function priceRow(p, tid){
+  var full = fullPrice(p, tid);
+  if (!full) return null;
+  var table = p.type === 'public' ? SUBSIDY.public
+            : p.type === 'hsg'    ? SUBSIDY.hsg
+            : (p.chas ? SUBSIDY.privateChas : null);
+  var rule = table ? table[tid] : null;
+  var low = full.low, high = full.high, cutLow = 0, cutHigh = 0, key = 'sub_none';
+
+  if (rule) {
+    key = rule.key;
+    if (rule.cut != null) { cutLow = low * rule.cut; cutHigh = high * rule.cut; }
+    else { cutLow = Math.min(rule.flat, low); cutHigh = Math.min(rule.flat, high); }
+  } else if (p.type === 'private') {
+    key = 'sub_none_private';
+  }
+  var payLow  = Math.max(0, round2(low  - cutLow));
+  var payHigh = Math.max(0, round2(high - cutHigh));
+  return {
+    provider: p, tid: tid,
+    full: full,
+    subLow: round2(cutLow), subHigh: round2(cutHigh),
+    payLow: payLow, payHigh: payHigh,
+    subsidised: cutHigh > 0,
+    explainKey: key,
+    /* sort key: for ranges use the midpoint so a wide band is not flattered */
+    sortPay: full.range ? (payLow + payHigh) / 2 : payLow,
+    distance: distFor(p)
+  };
+}
+function round2(n){ return Math.round(n * 100) / 100; }
+
+/* Illustrative straight-line distance from the chosen region centroid. */
+var _origin = 'east';
+function distFor(p){
+  var o = REGIONS.filter(function(r){ return r.id === _origin; })[0] || REGIONS[4];
+  var dx = (p.x - o.x) * 0.42, dy = (p.y - o.y) * 0.40;   /* ~42km x 27km island */
+  return Math.round(Math.sqrt(dx*dx + dy*dy) * 10) / 10;
+}
+
+/* Build the ranked result set for a treatment + region.
+   Region acts as a preference, not a hard filter: we always show 6-8 cards,
+   filling from nearby regions so the demo never renders a short list.       */
+function buildResults(tid, region){
+  _origin = region;
+  var rows = [];
+  for (var i = 0; i < PROVIDERS.length; i++){
+    var r = priceRow(PROVIDERS[i], tid);
+    if (r) rows.push(r);
+  }
+  var inRegion = rows.filter(function(r){ return r.provider.region === region; });
+  var out      = rows.filter(function(r){ return r.provider.region !== region; });
+  inRegion.sort(byPay);
+  out.sort(function(a,b){ return a.distance - b.distance || byPay(a,b); });
+
+  var list = inRegion.slice(0, 8);
+  /* Top up to at least 6 cards from nearby regions, preferring provider types
+     that are under-represented so the comparison never becomes a wall of
+     identical polyclinic rows. */
+  while (list.length < 6 && out.length){
+    var counts = {};
+    list.forEach(function(r){ counts[r.provider.type] = (counts[r.provider.type] || 0) + 1; });
+    var pick = 0, bestScore = Infinity;
+    for (var j = 0; j < out.length; j++){
+      var score = (counts[out[j].provider.type] || 0) * 100 + out[j].distance;
+      if (score < bestScore){ bestScore = score; pick = j; }
+    }
+    list.push(out.splice(pick, 1)[0]);
+  }
+  list.sort(byPay);
+  return list;
+}
+function byPay(a,b){ return a.sortPay - b.sortPay || a.distance - b.distance; }
+
+/* Savings = full price of the recommended (lowest out-of-pocket) option
+   minus what the user actually pays for it. Uses the low end of a range.  */
+function savingsFor(rows){
+  if (!rows.length) return { amount:0, row:null };
+  var best = rows[0];
+  var amount = Math.max(0, Math.round(best.full.low - best.payLow));
+  var alt = rows.filter(function(r){ return !r.subsidised; })
+                .sort(function(a,b){ return a.payLow - b.payLow; })[0];
+  return { amount: amount, row: best, alt: alt || null };
+}
+
+/* ---------------------------------------------------------------- schemes
+   Three cards, one of which is always a senior dental subsidy.            */
+var SCHEMES = {
+  dental: [
+    { id:'chas-dental', amount:'$50', per:'per_procedure', dental:true },
+    { id:'senior-dental', amount:'$255', per:'per_year', dental:true, senior:true },
+    { id:'medisave-dental', amount:'$300', per:'per_year', dental:false }
+  ],
+  medical: [
+    { id:'healthier-sg', amount:'$0', per:'per_screening', dental:false },
+    { id:'chas-orange', amount:'$26.50', per:'per_visit', dental:false },
+    { id:'senior-dental', amount:'$255', per:'per_year', dental:true, senior:true }
+  ]
+};
+function schemesFor(tid){
+  var t = TREATMENTS.filter(function(x){ return x.id === tid; })[0];
+  return (t && t.kind === 'dental') ? SCHEMES.dental : SCHEMES.medical;
+}
+
+
+/* ==========================================================================
+   i18n — every UI label, badge, provenance tag and disclaimer in 4 languages.
+   Provider names, addresses and review snippets deliberately stay in English.
+   ========================================================================== */
+var T = {
+/* ---- banner / chrome ---- */
+banner:{
+ en:'Prototype. Providers, prices and reviews are fictional sample data. Subsidy figures are illustrative.',
+ zh:'原型演示。诊所、价格与评价均为虚构示范数据。补贴金额仅供说明参考。',
+ ms:'Prototaip. Penyedia, harga dan ulasan ialah data contoh rekaan. Angka subsidi adalah ilustrasi sahaja.',
+ ta:'முன்மாதிரி. மருந்தகங்கள், கட்டணங்கள், விமர்சனங்கள் அனைத்தும் கற்பனை மாதிரித் தரவு. மானியத் தொகைகள் விளக்கத்திற்கு மட்டுமே.'},
+dismiss:{en:'Dismiss',zh:'关闭',ms:'Tutup',ta:'மூடு'},
+skip:{en:'Skip to main content',zh:'跳至主要内容',ms:'Langkau ke kandungan utama',ta:'முதன்மை உள்ளடக்கத்திற்குச் செல்'},
+tagline:{en:'What you will actually pay',zh:'您实际需要支付的费用',ms:'Apa yang anda benar-benar bayar',ta:'நீங்கள் உண்மையில் செலுத்துவது'},
+language:{en:'Language',zh:'语言',ms:'Bahasa',ta:'மொழி'},
+signIn:{en:'Sign in',zh:'登录',ms:'Log masuk',ta:'ပுகு'},
+acctOpen:{en:'Your account',zh:'您的账户',ms:'Akaun anda',ta:'உங்கள் கணக்கு'},
+acctNm:{en:'Tan Bee Hoon',zh:'陈美欢',ms:'Tan Bee Hoon',ta:'Tan Bee Hoon'},
+acctSub:{en:'Demo profile, not signed in',zh:'演示资料，尚未登录',
+  ms:'Profil demo, belum log masuk',ta:'டெமோ சுயவிவரம்'},
+acctF1:{en:'Age <b>68</b>, Merdeka Generation',zh:'年龄 <b>68</b>，立国一代',
+  ms:'Umur <b>68</b>, Generasi Merdeka',ta:'வயது <b>68</b>, Merdeka'},
+acctF2:{en:'<b>CHAS Orange</b> cardholder',zh:'<b>CHAS 橙色</b>卡持有人',
+  ms:'Pemegang kad <b>CHAS Oren</b>',ta:'<b>CHAS Orange</b> அட்டை'},
+acctF3:{en:'Enrolled in <b>Healthier SG</b>',zh:'已加入<b>健康SG</b>',
+  ms:'Berdaftar <b>Healthier SG</b>',ta:'<b>Healthier SG</b> பதிவு'},
+acctTag:{en:'Hardcoded demo',zh:'演示数据',ms:'Demo tetap',ta:'டெமோ'},
+illustrative:{en:'Illustrative',zh:'仅供说明',ms:'Ilustrasi',ta:'விளக்கத்திற்கு'},
+
+/* ---- search ---- */
+pageH:{
+ en:'See what you will actually pay after subsidies',
+ zh:'查看补贴后您实际需要支付的费用',
+ ms:'Lihat apa yang anda benar-benar bayar selepas subsidi',
+ ta:'மானியங்களுக்குப் பிறகு நீங்கள் உண்மையில் செலுத்துவதைப் பாருங்கள்'},
+pageSub:{
+ en:'Most people compare the sticker price. We show your out-of-pocket cost after the subsidies you already qualify for — and the ones you are not using yet.',
+ zh:'大多数人只比较标价。我们显示的是在您已符合资格的补贴之后，实际自付的金额，以及您尚未使用的补贴。',
+ ms:'Kebanyakan orang membanding harga tersenarai. Kami tunjukkan kos poket anda selepas subsidi yang anda sudah layak — dan yang belum anda guna.',
+ ta:'பெரும்பாலானவர்கள் அறிவிக்கப்பட்ட விலையை ஒப்பிடுகிறார்கள். நீங்கள் ஏற்கனவே தகுதி பெற்ற மானியங்களுக்குப் பின் உங்கள் சொந்தச் செலவையும், இன்னும் பயன்படுத்தாத மானியங்களையும் காட்டுகிறோம்.'},
+lbTx:{en:'Treatment',zh:'治疗项目',ms:'Rawatan',ta:'சிகிச்சை'},
+lbRg:{en:'Region',zh:'地区',ms:'Kawasan',ta:'பகுதி'},
+go:{en:'Show prices',zh:'查看费用',ms:'Tunjuk harga',ta:'கட்டணங்களைக் காட்டு'},
+acHint:{
+ en:'Type to search treatments, then use the arrow keys to choose one.',
+ zh:'输入以搜索治疗项目，然后使用方向键选择。',
+ ms:'Taip untuk mencari rawatan, kemudian gunakan kekunci anak panah.',
+ ta:'சிகிச்சைகளைத் தேட தட்டச்சு செய்து, அம்புக்குறி விசைகளால் தேர்வு செய்யுங்கள்.'},
+gpMedical:{en:'Medical',zh:'医疗',ms:'Perubatan',ta:'மருத்துவம்'},
+gpDental:{en:'Dental',zh:'牙科',ms:'Pergigian',ta:'பல் மருத்துவம்'},
+
+/* ---- treatments ---- */
+'tr_gp-consult':{en:'GP consultation',zh:'家庭医生问诊',ms:'Konsultasi GP',ta:'பொது மருத்துவர் ஆலோசனை'},
+'tr_health-screening':{en:'Health screening',zh:'健康检查',ms:'Pemeriksaan kesihatan',ta:'சுகாதாரப் பரிசோதனை'},
+'tr_blood-test':{en:'Blood test',zh:'血液检查',ms:'Ujian darah',ta:'இரத்தப் பரிசோதனை'},
+'tr_chronic-followup':{en:'Chronic disease follow-up',zh:'慢性病复诊',ms:'Susulan penyakit kronik',ta:'நீடித்த நோய் தொடர் சிகிச்சை'},
+tr_vaccination:{en:'Vaccination',zh:'疫苗接种',ms:'Vaksinasi',ta:'தடுப்பூசி'},
+tr_scaling:{en:'Scaling and polishing',zh:'洗牙与抛光',ms:'Pencucian dan penggilapan gigi',ta:'பல் சுத்தம் மற்றும் பாலிஷ்'},
+tr_extraction:{en:'Tooth extraction',zh:'拔牙',ms:'Cabut gigi',ta:'பல் பிடுங்குதல்'},
+tr_dentures:{en:'Dentures',zh:'假牙',ms:'Gigi palsu',ta:'செயற்கைப் பல் தொகுப்பு'},
+tr_filling:{en:'Filling',zh:'补牙',ms:'Tampalan gigi',ta:'பல் அடைப்பு'},
+'tr_dental-xray':{en:'Dental X-ray',zh:'牙科 X 光',ms:'X-ray gigi',ta:'பல் எக்ஸ்-ரே'},
+
+/* ---- regions ---- */
+rg_north:{en:'North',zh:'北部',ms:'Utara',ta:'வடக்கு'},
+rg_south:{en:'South',zh:'南部',ms:'Selatan',ta:'தெற்கு'},
+rg_east:{en:'East',zh:'东部',ms:'Timur',ta:'கிழக்கு'},
+rg_west:{en:'West',zh:'西部',ms:'Barat',ta:'மேற்கு'},
+rg_central:{en:'Central',zh:'中部',ms:'Tengah',ta:'மத்திய'},
+
+/* ---- my schemes ---- */
+schH:{en:'My schemes',zh:'我的补助',ms:'Skim saya',ta:'எனது திட்டங்கள்'},
+schSub:{
+ en:'Suggested for this search based on a demo profile: age 68, Merdeka Generation, CHAS Orange, enrolled in Healthier SG.',
+ zh:'根据示范用户资料建议：68 岁、立国一代、CHAS 橙卡、已加入 Healthier SG。',
+ ms:'Dicadangkan untuk carian ini berdasarkan profil demo: umur 68, Generasi Merdeka, CHAS Orange, berdaftar Healthier SG.',
+ ta:'இந்தத் தேடலுக்கான பரிந்துரை — மாதிரி விவரம்: வயது 68, Merdeka Generation, CHAS Orange, Healthier SG பதிவு.'},
+tagUnused:{en:'Not used yet',zh:'尚未使用',ms:'Belum diguna',ta:'இன்னும் பயன்படுத்தவில்லை'},
+tagActive:{en:'In use',zh:'正在使用',ms:'Sedang diguna',ta:'பயன்பாட்டில்'},
+tagDental:{en:'Dental',zh:'牙科',ms:'Pergigian',ta:'பல்'},
+apply:{en:'Apply',zh:'申请',ms:'Mohon',ta:'விண்ணப்பிக்க'},
+
+'sc_chas-dental_n':{en:'CHAS dental subsidy',zh:'CHAS 牙科补贴',ms:'Subsidi pergigian CHAS',ta:'CHAS பல் மானியம்'},
+'sc_chas-dental_w':{
+ en:'Your CHAS Orange card covers dental work at participating clinics, including private ones. Our records show no dental claim since 2023.',
+ zh:'您的 CHAS 橙卡可在参与诊所（包括私人诊所）用于牙科治疗。记录显示自 2023 年以来未申请过牙科补贴。',
+ ms:'Kad CHAS Orange anda menampung rawatan gigi di klinik yang menyertai, termasuk swasta. Rekod menunjukkan tiada tuntutan gigi sejak 2023.',
+ ta:'உங்கள் CHAS Orange அட்டை பங்கேற்கும் மருந்தகங்களில் (தனியார் உட்பட) பல் சிகிச்சைக்குப் பொருந்தும். 2023 முதல் பல் கோரிக்கை இல்லை.'},
+'sc_senior-dental_n':{en:'Senior dental assistance',zh:'乐龄牙科援助',ms:'Bantuan pergigian warga emas',ta:'மூத்த குடிமக்கள் பல் உதவி'},
+'sc_senior-dental_w':{
+ en:'You are 68 and in the Merdeka Generation, so a senior top-up applies on top of CHAS for dentures and major dental work.',
+ zh:'您 68 岁且属于立国一代，因此在假牙及主要牙科治疗上可在 CHAS 之外获得乐龄额外补贴。',
+ ms:'Anda berumur 68 tahun dan Generasi Merdeka, jadi tambahan warga emas dikira atas CHAS untuk gigi palsu dan rawatan besar.',
+ ta:'நீங்கள் 68 வயது, Merdeka Generation — எனவே செயற்கைப் பல் மற்றும் பெரிய பல் சிகிச்சைக்கு CHAS மேல் கூடுதல் மானியம்.'},
+'sc_medisave-dental_n':{en:'MediSave for dental surgery',zh:'保健储蓄用于牙科手术',ms:'MediSave untuk pembedahan gigi',ta:'பல் அறுவைக்கு MediSave'},
+'sc_medisave-dental_w':{
+ en:'Surgical dental procedures such as a difficult extraction can be paid from MediSave. Cash out-of-pocket drops to almost nothing.',
+ zh:'如复杂拔牙等牙科手术可使用保健储蓄支付，现金自付几乎为零。',
+ ms:'Prosedur pembedahan gigi seperti cabutan sukar boleh dibayar daripada MediSave. Bayaran tunai menjadi hampir tiada.',
+ ta:'கடினமான பல் பிடுங்குதல் போன்ற அறுவை சிகிச்சைகளை MediSave-இல் செலுத்தலாம். நேரடிப் பணச் செலவு கிட்டத்தட்ட இல்லை.'},
+'sc_healthier-sg_n':{en:'Healthier SG screening',zh:'Healthier SG 免费筛查',ms:'Pemeriksaan Healthier SG',ta:'Healthier SG பரிசோதனை'},
+'sc_healthier-sg_w':{
+ en:'You are enrolled at Bedok Central Family Clinic, so nationally recommended screenings and vaccinations are fully covered there.',
+ zh:'您已在 Bedok Central Family Clinic 注册，该处的国家建议筛查与疫苗接种全额涵盖。',
+ ms:'Anda berdaftar di Bedok Central Family Clinic, jadi pemeriksaan dan vaksinasi yang disyorkan ditanggung penuh.',
+ ta:'நீங்கள் Bedok Central Family Clinic-இல் பதிவு செய்துள்ளதால், பரிந்துரைக்கப்பட்ட பரிசோதனைகளும் தடுப்பூசிகளும் முழுமையாக ஈடுசெய்யப்படும்.'},
+'sc_chas-orange_n':{en:'CHAS Orange consultation',zh:'CHAS 橙卡问诊补贴',ms:'Konsultasi CHAS Orange',ta:'CHAS Orange ஆலோசனை'},
+'sc_chas-orange_w':{
+ en:'Your card reduces the bill at any participating GP clinic, not only at a polyclinic.',
+ zh:'您的卡可在任何参与的家庭医生诊所减免费用，不限于综合诊疗所。',
+ ms:'Kad anda mengurangkan bil di mana-mana klinik GP yang menyertai, bukan hanya poliklinik.',
+ ta:'உங்கள் அட்டை பாலிகிளினிக் மட்டுமல்ல, பங்கேற்கும் எந்த மருத்துவரிடமும் கட்டணத்தைக் குறைக்கும்.'},
+per_procedure:{en:'per procedure',zh:'每项治疗',ms:'setiap prosedur',ta:'ஒரு சிகிச்சைக்கு'},
+per_year:{en:'per year',zh:'每年',ms:'setahun',ta:'ஒரு வருடத்திற்கு'},
+per_visit:{en:'per visit',zh:'每次就诊',ms:'setiap kunjungan',ta:'ஒரு வருகைக்கு'},
+per_screening:{en:'per screening',zh:'每次筛查',ms:'setiap pemeriksaan',ta:'ஒரு பரிசோதனைக்கு'},
+upTo:{en:'up to',zh:'最高',ms:'sehingga',ta:'அதிகபட்சம்'},
+
+/* ---- savings + results ---- */
+savingsLine:{
+ en:'Based on your profile, you could save <span class="amt">${x}</span> on this visit.',
+ zh:'根据您的资料，本次就诊您可以节省 <span class="amt">${x}</span>。',
+ ms:'Berdasarkan profil anda, anda boleh menjimatkan <span class="amt">${x}</span> untuk kunjungan ini.',
+ ta:'உங்கள் விவரத்தின் அடிப்படையில், இந்த வருகையில் <span class="amt">${x}</span> சேமிக்கலாம்.'},
+savingsSub:{
+ en:'Comparing the full fee at our top recommendation, {name}, against what you pay after the subsidies you already qualify for.',
+ zh:'比较我们首选推荐 {name} 的全额收费与您在已符合资格的补贴后实际支付的金额。',
+ ms:'Membanding bayaran penuh di cadangan utama kami, {name}, dengan apa yang anda bayar selepas subsidi.',
+ ta:'எங்கள் முதன்மைப் பரிந்துரையான {name}-இன் முழுக் கட்டணத்தை, மானியங்களுக்குப் பின் நீங்கள் செலுத்தும் தொகையுடன் ஒப்பிடுகிறோம்.'},
+savingsNone:{
+ en:'No government subsidy applies to this treatment for your profile. The figures below are what you would pay in full.',
+ zh:'根据您的资料，此项治疗不适用政府补贴。以下金额为全额自付。',
+ ms:'Tiada subsidi kerajaan terpakai untuk rawatan ini bagi profil anda. Angka di bawah ialah bayaran penuh.',
+ ta:'உங்கள் விவரத்திற்கு இந்தச் சிகிச்சைக்கு அரசு மானியம் பொருந்தாது. கீழே உள்ள தொகைகள் முழுக் கட்டணம்.'},
+resH:{en:'Where you can go',zh:'可选择的机构',ms:'Ke mana anda boleh pergi',ta:'நீங்கள் செல்லக்கூடிய இடங்கள்'},
+resCount:{
+ en:'{n} providers for {tr} near the {rg} region, sorted by lowest out-of-pocket cost.',
+ zh:'{rg}附近提供{tr}的机构共 {n} 家，按自付金额从低到高排列。',
+ ms:'{n} penyedia untuk {tr} berdekatan kawasan {rg}, disusun mengikut kos poket terendah.',
+ ta:'{rg} பகுதிக்கு அருகில் {tr}-க்கு {n} மருந்தகங்கள், குறைந்த சொந்தச் செலவு வரிசையில்.'},
+sortLb:{en:'Sort by',zh:'排序方式',ms:'Susun mengikut',ta:'வரிசைப்படுத்து'},
+sort_pay:{en:'You pay',zh:'自付金额',ms:'Anda bayar',ta:'நீங்கள் செலுத்துவது'},
+sort_distance:{en:'Distance',zh:'距离',ms:'Jarak',ta:'தூரம்'},
+sort_rating:{en:'Rating',zh:'评分',ms:'Penilaian',ta:'மதிப்பீடு'},
+recommended:{en:'Best value for you',zh:'最适合您',ms:'Nilai terbaik',ta:'உங்களுக்கு சிறந்தது'},
+
+/* ---- provider card ---- */
+type_public:{en:'Public',zh:'公立',ms:'Awam',ta:'அரசு'},
+type_hsg:{en:'Healthier SG GP',zh:'Healthier SG 家庭医生',ms:'GP Healthier SG',ta:'Healthier SG மருத்துவர்'},
+type_private:{en:'Private',zh:'私立',ms:'Swasta',ta:'தனியார்'},
+fullPrice:{en:'Full price',zh:'全额收费',ms:'Harga penuh',ta:'முழு விலை'},
+youPay:{en:'You pay after subsidy',zh:'补贴后您支付',ms:'Anda bayar selepas subsidi',ta:'மானியத்திற்குப் பின் நீங்கள் செலுத்துவது'},
+src_published:{en:'Published fee',zh:'公布收费',ms:'Bayaran diterbitkan',ta:'வெளியிடப்பட்ட கட்டணம்'},
+src_clinic:{en:'Clinic-published',zh:'诊所公布',ms:'Diterbitkan klinik',ta:'மருந்தகம் வெளியிட்டது'},
+src_surveyed:{en:'Surveyed',zh:'实地调查',ms:'Disurvei',ta:'கணக்கெடுப்பு'},
+src_estimated:{en:'Estimated range',zh:'估算范围',ms:'Julat anggaran',ta:'மதிப்பிடப்பட்ட வரம்பு'},
+reviewsN:{en:'{n} reviews',zh:'{n} 条评价',ms:'{n} ulasan',ta:'{n} விமர்சனங்கள்'},
+kmAway:{en:'{d} km away',zh:'距离 {d} 公里',ms:'{d} km jauh',ta:'{d} கி.மீ. தொலைவில்'},
+openDet:{en:'Show details',zh:'查看详情',ms:'Tunjuk butiran',ta:'விவரங்களைக் காட்டு'},
+closeDet:{en:'Hide details',zh:'收起详情',ms:'Sembunyi butiran',ta:'விவரங்களை மறை'},
+addrH:{en:'Address and hours',zh:'地址与营业时间',ms:'Alamat dan waktu',ta:'முகவரி மற்றும் நேரம்'},
+revH:{en:'What patients said',zh:'患者评价',ms:'Kata pesakit',ta:'நோயாளிகள் கூறியது'},
+hr_mf:{en:'Mon – Fri',zh:'周一至周五',ms:'Isnin – Jumaat',ta:'திங்கள் – வெள்ளி'},
+hr_sa:{en:'Saturday',zh:'周六',ms:'Sabtu',ta:'சனிக்கிழமை'},
+hr_su:{en:'Sunday and public holidays',zh:'周日与公共假期',ms:'Ahad dan cuti umum',ta:'ஞாயிறு மற்றும் பொது விடுமுறை'},
+closed:{en:'Closed',zh:'休息',ms:'Tutup',ta:'மூடப்பட்டுள்ளது'},
+calcH:{en:'How we reached this figure',zh:'金额计算方式',ms:'Cara angka ini dikira',ta:'இந்த தொகை எப்படி வந்தது'},
+free:{en:'Free',zh:'免费',ms:'Percuma',ta:'இலவசம்'},
+
+/* ---- subsidy explanations ---- */
+sub_public_mg:{
+ en:'{full} subsidised citizen fee, less {sub} Merdeka Generation and CHAS subsidy, leaves {pay}.',
+ zh:'公民补贴价 {full}，减去立国一代与 CHAS 补贴 {sub}，实付 {pay}。',
+ ms:'Bayaran bersubsidi {full}, tolak subsidi Generasi Merdeka dan CHAS {sub}, tinggal {pay}.',
+ ta:'மானிய கட்டணம் {full}, Merdeka Generation மற்றும் CHAS மானியம் {sub} கழித்து, {pay}.'},
+sub_public_dental_mg:{
+ en:'{full} polyclinic dental fee, less {sub} senior and CHAS dental subsidy, leaves {pay}.',
+ zh:'综合诊疗所牙科收费 {full}，减去乐龄与 CHAS 牙科补贴 {sub}，实付 {pay}。',
+ ms:'Bayaran gigi poliklinik {full}, tolak subsidi warga emas dan CHAS {sub}, tinggal {pay}.',
+ ta:'பாலிகிளினிக் பல் கட்டணம் {full}, மூத்தோர் மற்றும் CHAS மானியம் {sub} கழித்து, {pay}.'},
+sub_chas_chronic:{
+ en:'{full} fee, less {sub} CHAS chronic subsidy for your hypertension follow-up, leaves {pay}.',
+ zh:'收费 {full}，减去高血压复诊的 CHAS 慢性病补贴 {sub}，实付 {pay}。',
+ ms:'Bayaran {full}, tolak subsidi kronik CHAS {sub} untuk susulan darah tinggi, tinggal {pay}.',
+ ta:'கட்டணம் {full}, உயர் இரத்த அழுத்தத் தொடர் சிகிச்சைக்கான CHAS மானியம் {sub} கழித்து, {pay}.'},
+sub_chas_orange_gp:{
+ en:'{full} clinic fee, less {sub} CHAS Orange subsidy at this participating clinic, leaves {pay}.',
+ zh:'诊所收费 {full}，减去该参与诊所的 CHAS 橙卡补贴 {sub}，实付 {pay}。',
+ ms:'Bayaran klinik {full}, tolak subsidi CHAS Orange {sub} di klinik ini, tinggal {pay}.',
+ ta:'மருந்தகக் கட்டணம் {full}, இந்த மருந்தகத்தில் CHAS Orange மானியம் {sub} கழித்து, {pay}.'},
+sub_chas_dental_band:{
+ en:'{full} private fee, less {sub} CHAS dental band for this procedure, leaves {pay}.',
+ zh:'私立收费 {full}，减去此项治疗的 CHAS 牙科补贴 {sub}，实付 {pay}。',
+ ms:'Bayaran swasta {full}, tolak band gigi CHAS {sub}, tinggal {pay}.',
+ ta:'தனியார் கட்டணம் {full}, இந்தச் சிகிச்சைக்கான CHAS பல் மானியம் {sub} கழித்து, {pay}.'},
+sub_senior_dentures:{
+ en:'{full} private fee, less {sub} CHAS and senior denture assistance, leaves {pay}.',
+ zh:'私立收费 {full}，减去 CHAS 与乐龄假牙援助 {sub}，实付 {pay}。',
+ ms:'Bayaran swasta {full}, tolak CHAS dan bantuan gigi palsu warga emas {sub}, tinggal {pay}.',
+ ta:'தனியார் கட்டணம் {full}, CHAS மற்றும் மூத்தோர் செயற்கைப் பல் உதவி {sub} கழித்து, {pay}.'},
+sub_sfl:{
+ en:'Fully covered for you under Screen for Life at a public clinic, so you pay nothing.',
+ zh:'在公立诊所根据 Screen for Life 全额涵盖，您无需支付。',
+ ms:'Ditanggung penuh di bawah Screen for Life di klinik awam, jadi anda tidak bayar apa-apa.',
+ ta:'அரசு மருந்தகத்தில் Screen for Life மூலம் முழுமையாக ஈடுசெய்யப்படும், நீங்கள் எதுவும் செலுத்த வேண்டாம்.'},
+sub_hsg_screen:{
+ en:'Nationally recommended screening is fully covered at your enrolled Healthier SG clinic.',
+ zh:'国家建议的筛查在您注册的 Healthier SG 诊所全额涵盖。',
+ ms:'Pemeriksaan yang disyorkan ditanggung penuh di klinik Healthier SG anda.',
+ ta:'பரிந்துரைக்கப்பட்ட பரிசோதனை உங்கள் Healthier SG மருந்தகத்தில் முழுமையாக ஈடுசெய்யப்படும்.'},
+sub_hsg_vax:{
+ en:'Recommended vaccination is fully covered at your enrolled Healthier SG clinic.',
+ zh:'建议的疫苗接种在您注册的 Healthier SG 诊所全额涵盖。',
+ ms:'Vaksinasi yang disyorkan ditanggung penuh di klinik Healthier SG anda.',
+ ta:'பரிந்துரைக்கப்பட்ட தடுப்பூசி உங்கள் Healthier SG மருந்தகத்தில் முழுமையாக ஈடுசெய்யப்படும்.'},
+sub_nais:{
+ en:'Recommended adult vaccination is fully subsidised at a public clinic for citizens.',
+ zh:'公民在公立诊所接受建议的成人疫苗接种可获全额补贴。',
+ ms:'Vaksinasi dewasa yang disyorkan disubsidi penuh di klinik awam untuk warganegara.',
+ ta:'பரிந்துரைக்கப்பட்ட வயது வந்தோர் தடுப்பூசி அரசு மருந்தகத்தில் குடிமக்களுக்கு முழு மானியம்.'},
+sub_none_private:{
+ en:'Private fee with no government subsidy applied. This clinic does not participate in CHAS, so you pay the full amount.',
+ zh:'私立收费，不适用政府补贴。该诊所未参与 CHAS，因此需全额自付。',
+ ms:'Bayaran swasta tanpa subsidi kerajaan. Klinik ini tidak menyertai CHAS, jadi anda bayar penuh.',
+ ta:'அரசு மானியம் இல்லாத தனியார் கட்டணம். இந்த மருந்தகம் CHAS-இல் பங்கேற்கவில்லை, முழுத் தொகையையும் செலுத்த வேண்டும்.'},
+sub_none:{
+ en:'No subsidy is modelled for this treatment at this provider, so the full fee applies.',
+ zh:'此机构的该项治疗未设补贴模型，因此适用全额收费。',
+ ms:'Tiada subsidi dimodelkan untuk rawatan ini, jadi bayaran penuh terpakai.',
+ ta:'இந்த மருந்தகத்தில் இந்தச் சிகிச்சைக்கு மானியம் இல்லை, முழுக் கட்டணம் பொருந்தும்.'},
+
+/* ---- map ---- */
+mapH:{en:'Where these providers are',zh:'机构位置',ms:'Lokasi penyedia',ta:'இந்த மருந்தகங்களின் இடம்'},
+mapSub:{
+ en:'Illustrative layout, not a real map. Select or hover a pin to highlight the matching card above.',
+ zh:'示意图，非真实地图。选择或悬停标记以高亮上方对应的卡片。',
+ ms:'Susun atur ilustrasi, bukan peta sebenar. Pilih pin untuk menonjolkan kad di atas.',
+ ta:'விளக்கப் படம், உண்மையான வரைபடம் அல்ல. மேலே உள்ள அட்டையை முன்னிலைப்படுத்த ஒரு குறியைத் தேர்வு செய்யுங்கள்.'},
+legH:{en:'Legend',zh:'图例',ms:'Legenda',ta:'விளக்கக்குறிப்பு'},
+mapSubReal:{en:'Every clinic in your results, plotted on a real map. Select a pin to see what you would pay there.',
+  zh:'您搜索结果中的每家诊所都标注在真实地图上。点选图钉即可查看费用。',
+  ms:'Setiap klinik dalam keputusan anda, di atas peta sebenar. Pilih pin untuk melihat bayaran anda.',
+  ta:'உங்கள் முடிவுகளில் உள்ள ஒவ்வொரு கிளினிக்கும் வரைபடத்தில்.'},
+mapNoteReal:{en:'Basemap tiles are real. The clinics, prices and reviews plotted on them are fictional sample data.',
+  zh:'底图为真实地图，但其上的诊所、价格和评价均为虚构示例数据。',
+  ms:'Peta asas adalah sebenar. Klinik, harga dan ulasan di atasnya ialah data contoh rekaan.',
+  ta:'அடிப்படை வரைபடம் உண்மை. கிளினிக்குகள் கற்பனை.'},
+mapViewCard:{en:'See full details',zh:'查看完整详情',ms:'Lihat butiran penuh',ta:'முழு விவரம்'},
+mapFit:{en:'Show all clinics',zh:'显示全部诊所',ms:'Tunjuk semua klinik',ta:'அனைத்து கிளினிக்குகள்'},
+mapOffline:{en:'Map needs an internet connection.',zh:'地图需要联网。',
+  ms:'Peta memerlukan sambungan internet.',ta:'வரைபடத்திற்கு இணைய இணப்பு தேவை.'},
+mapLoading:{en:'Loading map…',zh:'正在加载地图…',ms:'Memuatkan peta…',ta:'வரைபடம் ஏற்றப்படுகிறது…'},
+mapNote:{
+ en:'No map tiles are loaded. Positions are schematic so the prototype runs completely offline.',
+ zh:'未加载任何地图图块。位置为示意性，以便原型完全离线运行。',
+ ms:'Tiada jubin peta dimuatkan. Kedudukan adalah skematik supaya prototaip berjalan luar talian.',
+ ta:'வரைபடத் தகடுகள் ஏற்றப்படவில்லை. முன்மாதிரி முழுமையாக ஆஃப்லைனில் இயங்க இடங்கள் திட்டவரைபடமாக உள்ளன.'},
+
+/* ---- stubs ---- */
+stubH:{en:'Not in this prototype',zh:'本原型未包含',ms:'Tiada dalam prototaip ini',ta:'இந்த முன்மாதிரியில் இல்லை'},
+stubSub:{
+ en:'Shown deliberately so you can see the boundary of the demo rather than guess at it.',
+ zh:'刻意列出，让您清楚看到演示的边界，而非自行猜测。',
+ ms:'Ditunjukkan dengan sengaja supaya anda nampak batas demo ini.',
+ ta:'இந்த மாதிரியின் எல்லையை நீங்கள் தெளிவாகக் காண வேண்டும் என்பதற்காக வேண்டுமென்றே காட்டப்படுகிறது.'},
+stub_tag:{en:'Stub',zh:'占位',ms:'Stub',ta:'இடம்பிடி'},
+stub_pay_t:{en:'Payment',zh:'付款',ms:'Pembayaran',ta:'கட்டணம்'},
+stub_pay_d:{en:'No card processing. A live version would settle payment or co-payment at the clinic, not here.',
+ zh:'不处理银行卡付款。正式版本将在诊所完成付款或共付额结算，而非在此。',
+ ms:'Tiada pemprosesan kad. Versi sebenar akan selesaikan bayaran di klinik.',
+ ta:'அட்டைப் பணப்பரிமாற்றம் இல்லை. உண்மையான பதிப்பில் கட்டணம் மருந்தகத்தில் செலுத்தப்படும்.'},
+stub_book_t:{en:'Booking',zh:'预约',ms:'Tempahan',ta:'முன்பதிவு'},
+stub_book_d:{en:'No appointment slots. Booking needs a live feed from each clinic system.',
+ zh:'不提供预约时段。预约功能需接入各诊所系统的实时数据。',
+ ms:'Tiada slot temu janji. Tempahan memerlukan suapan langsung dari sistem klinik.',
+ ta:'சந்திப்பு நேரங்கள் இல்லை. முன்பதிவுக்கு ஒவ்வொரு மருந்தகத்திடமிருந்தும் நேரடித் தரவு தேவை.'},
+stub_login_t:{en:'Login and eligibility check',zh:'登录与资格核查',ms:'Log masuk dan semakan kelayakan',ta:'உள்நுழைவு மற்றும் தகுதிச் சரிபார்ப்பு'},
+stub_login_d:{en:'The profile here is hardcoded. Real eligibility would come from a verified national login.',
+ zh:'此处的用户资料为硬编码。真实资格将通过经验证的国家登录系统获取。',
+ ms:'Profil di sini ditetapkan. Kelayakan sebenar datang dari log masuk nasional yang disahkan.',
+ ta:'இங்குள்ள விவரம் நிலையானது. உண்மையான தகுதி சரிபார்க்கப்பட்ட தேசிய உள்நுழைவின் மூலம் வரும்.'},
+stub_live_t:{en:'Live provider data',zh:'实时机构数据',ms:'Data penyedia langsung',ta:'நேரடி மருந்தகத் தரவு'},
+stub_live_d:{en:'Prices, ratings and reviews are fictional. No provider feed and no review platform is connected.',
+ zh:'价格、评分与评价均为虚构。未接入任何机构数据源或评价平台。',
+ ms:'Harga, penilaian dan ulasan adalah rekaan. Tiada suapan penyedia disambungkan.',
+ ta:'கட்டணங்கள், மதிப்பீடுகள், விமர்சனங்கள் கற்பனை. எந்த மருந்தகத் தரவும் இணைக்கப்படவில்லை.'},
+
+/* ---- footer / price database ---- */
+dbH:{en:'How we build the price database',zh:'我们如何建立价格数据库',ms:'Bagaimana kami membina pangkalan data harga',ta:'விலைத் தரவுத்தளத்தை எவ்வாறு உருவாக்குகிறோம்'},
+dbLede:{
+ en:'Public and CHAS figures are published, so they are exact. Private clinic prices are published nowhere in Singapore, which is the actual hard problem. Four sources, in order of how quickly each can be stood up.',
+ zh:'公立与 CHAS 的数据已公开，因此是准确的。而新加坡的私人诊所价格并无任何公开来源，这才是真正的难题。以下为四类来源，按可实施的速度排序。',
+ ms:'Angka awam dan CHAS diterbitkan, jadi tepat. Harga klinik swasta tidak diterbitkan di mana-mana di Singapura — itulah masalah sebenar. Empat sumber, mengikut kelajuan pelaksanaan.',
+ ta:'அரசு மற்றும் CHAS தரவுகள் வெளியிடப்பட்டவை, எனவே துல்லியமானவை. சிங்கப்பூரில் தனியார் மருந்தக விலைகள் எங்கும் வெளியிடப்படவில்லை — அதுவே உண்மையான சவால். நான்கு ஆதாரங்கள், செயல்படுத்தும் வேகத்தின் வரிசையில்.'},
+db1_t:{en:'Published polyclinic and CHAS fee schedules',zh:'公布的综合诊疗所与 CHAS 收费表',ms:'Jadual bayaran poliklinik dan CHAS',ta:'வெளியிடப்பட்ட பாலிகிளினிக் மற்றும் CHAS கட்டண அட்டவணை'},
+db1_d:{en:'Official, exact, and free to use. Covers every public pathway and the subsidy bands on top of it.',
+ zh:'官方、准确且可免费使用。涵盖所有公立途径及其补贴等级。',
+ ms:'Rasmi, tepat dan bebas digunakan. Meliputi setiap laluan awam dan band subsidi.',
+ ta:'அதிகாரப்பூர்வம், துல்லியம், இலவசம். அனைத்து அரசு வழிகளையும் மானிய நிலைகளையும் உள்ளடக்கும்.'},
+db1_s:{en:'Available now',zh:'现已可用',ms:'Tersedia sekarang',ta:'இப்போது கிடைக்கிறது'},
+db2_t:{en:'Clinic-published price lists',zh:'诊所公布的价目表',ms:'Senarai harga terbitan klinik',ta:'மருந்தகம் வெளியிட்ட விலைப் பட்டியல்'},
+db2_d:{en:'Scraped from clinic websites where they exist, with the source page and date kept against every figure.',
+ zh:'从有公布价目的诊所网站抓取，并为每个数字保留来源页面与日期。',
+ ms:'Dikutip dari laman web klinik, dengan sumber dan tarikh disimpan bagi setiap angka.',
+ ta:'மருந்தக இணையதளங்களிலிருந்து சேகரிக்கப்படும், ஒவ்வொரு எண்ணுக்கும் ஆதாரப் பக்கமும் தேதியும் பதிவு.'},
+db2_s:{en:'Scraped',zh:'网页抓取',ms:'Dikutip',ta:'சேகரிக்கப்பட்டது'},
+db3_t:{en:'Direct clinic surveys',zh:'诊所直接调查',ms:'Survei klinik secara langsung',ta:'நேரடி மருந்தகக் கணக்கெடுப்பு'},
+db3_d:{en:'Primary research. We call and ask for the cash price of a defined procedure, then tag it as surveyed with a date.',
+ zh:'一手调研。我们直接致电询问特定治疗的现金价格，并标注为「实地调查」及日期。',
+ ms:'Penyelidikan utama. Kami menelefon untuk harga tunai prosedur tertentu, kemudian ditanda disurvei.',
+ ta:'முதன்மை ஆய்வு. குறிப்பிட்ட சிகிச்சையின் பணக் கட்டணத்தை தொலைபேசியில் கேட்டு, தேதியுடன் பதிவு செய்கிறோம்.'},
+db3_s:{en:'Primary research',zh:'一手调研',ms:'Penyelidikan utama',ta:'முதன்மை ஆய்வு'},
+db4_t:{en:'User-submitted receipt scanning',zh:'用户上传收据识别',ms:'Imbasan resit pengguna',ta:'பயனர் அளித்த ரசீது வாசிப்பு'},
+db4_d:{en:'How coverage scales past a few hundred clinics. Patients photograph a receipt, we read the line items and cross-check against existing entries.',
+ zh:'这是覆盖范围突破数百家诊所的关键。患者拍摄收据，我们识别明细并与现有数据交叉核对。',
+ ms:'Cara liputan berkembang melebihi beberapa ratus klinik. Pesakit ambil gambar resit, kami baca dan semak silang.',
+ ta:'சில நூறு மருந்தகங்களைத் தாண்டி விரிவடையும் வழி. நோயாளிகள் ரசீதைப் புகைப்படம் எடுக்க, நாங்கள் விவரங்களைப் படித்து ஒப்பிடுகிறோம்.'},
+db4_s:{en:'How it scales',zh:'规模化路径',ms:'Cara berkembang',ta:'விரிவாக்க வழி'},
+ftrFine:{
+ en:'CareCompare is an early prototype built for discussion. It is not affiliated with any ministry, agency or healthcare provider. Every provider, price, rating and review on this page is fictional sample data, and all subsidy figures are illustrative rather than a quotation or an eligibility decision.',
+ zh:'CareCompare 是用于讨论的早期原型，与任何部门、机构或医疗服务提供者无关。本页所有机构、价格、评分与评价均为虚构示范数据，所有补贴金额仅供说明，不构成报价或资格认定。',
+ ms:'CareCompare ialah prototaip awal untuk perbincangan. Tiada kaitan dengan mana-mana kementerian, agensi atau penyedia kesihatan. Semua penyedia, harga, penilaian dan ulasan adalah data contoh rekaan, dan semua angka subsidi adalah ilustrasi.',
+ ta:'CareCompare விவாதத்திற்காக உருவாக்கப்பட்ட ஆரம்ப முன்மாதிரி. எந்த அமைச்சகம், நிறுவனம் அல்லது மருத்துவ சேவை வழங்குநருடனும் தொடர்பில்லை. இந்தப் பக்கத்தில் உள்ள அனைத்து மருந்தகங்கள், கட்டணங்கள், மதிப்பீடுகள், விமர்சனங்கள் கற்பனை மாதிரித் தரவு; மானியத் தொகைகள் விளக்கத்திற்கு மட்டுமே.'},
+
+/* ---- modal ---- */
+modalH:{en:'Apply for {name}',zh:'申请{name}',ms:'Mohon {name}',ta:'{name} விண்ணப்பம்'},
+modalBody:{
+ en:'<p>In a future version this button would take you straight to the official application for this scheme, with the details we already know about you filled in.</p><p>Nothing is submitted from this prototype and no application is created.</p>',
+ zh:'<p>在未来版本中，此按钮将直接带您前往该计划的官方申请页面，并预先填入我们已掌握的您的资料。</p><p>本原型不会提交任何内容，也不会创建任何申请。</p>',
+ ms:'<p>Dalam versi akan datang, butang ini akan membawa anda terus ke permohonan rasmi skim ini dengan maklumat anda diisi.</p><p>Tiada apa-apa dihantar dari prototaip ini.</p>',
+ ta:'<p>எதிர்கால பதிப்பில், இந்த பொத்தான் இந்தத் திட்டத்திற்கான அதிகாரப்பூர்வ விண்ணப்பத்திற்கு உங்களை நேரடியாக அழைத்துச் செல்லும்.</p><p>இந்த முன்மாதிரியிலிருந்து எதுவும் சமர்ப்பிக்கப்படுவதில்லை.</p>'},
+modalFine:{
+ en:'Prototype only. The subsidy amount shown is illustrative and is not an eligibility decision.',
+ zh:'仅为原型演示。所示补贴金额仅供说明，不构成资格认定。',
+ ms:'Prototaip sahaja. Jumlah subsidi adalah ilustrasi, bukan keputusan kelayakan.',
+ ta:'முன்மாதிரி மட்டுமே. காட்டப்பட்ட மானியத் தொகை விளக்கத்திற்கானது, தகுதி முடிவு அல்ல.'},
+modalOk:{en:'Close',zh:'关闭',ms:'Tutup',ta:'மூடு'},
+
+/* ---- chat chrome ---- */
+chatTitle:{en:'CareCompare assistant',zh:'CareCompare 助手',ms:'Pembantu CareCompare',ta:'CareCompare உதவியாளர்'},
+chatSubT:{en:'Scripted demo answers',zh:'预设演示回答',ms:'Jawapan demo berskrip',ta:'முன் தயாரிக்கப்பட்ட பதில்கள்'},
+chatOpen:{en:'Ask',zh:'咨询',ms:'Tanya',ta:'கேள்'},
+chatExpand:{en:'Expand chat to full screen',zh:'将对话放大至全屏',
+  ms:'Besarkan sembang ke skrin penuh',ta:'உரையாடலை முழுதிரையாக்கு'},
+chatShrink:{en:'Exit full screen',zh:'退出全屏',
+  ms:'Keluar skrin penuh',ta:'முழுதிரையிலிருந்து வெளியேறு'},
+chatResize:{en:'Resize chat. Drag, or use the arrow keys.',
+  zh:'调整对话框大小。可拖动或使用方向键。',
+  ms:'Ubah saiz sembang. Seret atau guna kekunci anak panah.',
+  ta:'உரையாடல் அளவை மாற்றுக.'},
+chatClose:{en:'Close chat',zh:'关闭对话',ms:'Tutup sembang',ta:'உரையாடலை மூடு'},
+chatInLb:{en:'Type your question',zh:'输入您的问题',ms:'Taip soalan anda',ta:'உங்கள் கேள்வியைத் தட்டச்சு செய்யுங்கள்'},
+chatSend:{en:'Send',zh:'发送',ms:'Hantar',ta:'அனுப்பு'},
+fszLb:{en:'Text size',zh:'文字大小',ms:'Saiz teks',ta:'எழுத்து அளவு'},
+chatGreet:{
+ en:'Hello. I can explain what a treatment will cost you after subsidies, and which schemes you are not using yet. Pick a question below or type your own.',
+ zh:'您好。我可以说明某项治疗在补贴后您需要支付多少，以及您还有哪些补贴尚未使用。请选择下方问题或自行输入。',
+ ms:'Hai. Saya boleh terangkan kos rawatan selepas subsidi, dan skim yang anda belum guna. Pilih soalan di bawah atau taip sendiri.',
+ ta:'வணக்கம். மானியங்களுக்குப் பின் சிகிச்சைச் செலவு எவ்வளவு என்பதையும், நீங்கள் பயன்படுத்தாத திட்டங்களையும் விளக்குவேன். கீழே ஒரு கேள்வியைத் தேர்வு செய்யுங்கள்.'}
+};
+
+/* ==========================================================================
+   Chat assistant — scripted only. Keyword match against a hardcoded set.
+   Answers use a tiny markup subset: **bold**, newline, and "- " list items.
+   ========================================================================== */
+var CHIPS = [
+  { id:'dental', label:{
+      en:'What dental subsidies can I use?', zh:'我可以使用哪些牙科补贴？',
+      ms:'Subsidi pergigian mana boleh saya guna?', ta:'நான் எந்த பல் மானியங்களைப் பயன்படுத்தலாம்?'} },
+  { id:'hsg', label:{
+      en:'Explain Healthier SG', zh:'请解释 Healthier SG',
+      ms:'Terangkan Healthier SG', ta:'Healthier SG பற்றி விளக்குங்கள்'} },
+  { id:'hsg_zh', label:{
+      en:'用中文解释 Healthier SG', zh:'用中文解释 Healthier SG',
+      ms:'用中文解释 Healthier SG', ta:'用中文解释 Healthier SG'} }
+];
+
+var ANSWERS = {
+/* ------------------------------------------------ 1. dental subsidies ---- */
+dental:{
+ en:'For **scaling and polishing**, three things apply to you:\n'+
+    '- **CHAS Orange dental subsidy** — about **$50** off each procedure at a participating clinic, including private ones.\n'+
+    '- **Senior dental assistance** — you are 68 and Merdeka Generation, so a further top-up applies, roughly **$255 a year** towards dental work.\n'+
+    '- **MediSave** — only for surgical procedures such as a difficult extraction, not for a routine cleaning.\n'+
+    'In practice: a polyclinic charges about **$41** and you would pay roughly **$10**. A private clinic in the East charges **$95 to $135**, and with CHAS applied you would pay about **$45 to $85**.\n'+
+    'Our records show no dental claim since 2023, so this subsidy is sitting unused.',
+ zh:'关于**洗牙与抛光**，有三项补贴适用于您：\n'+
+    '- **CHAS 橙卡牙科补贴** — 在参与诊所（包括私人诊所）每项治疗可减免约 **$50**。\n'+
+    '- **乐龄牙科援助** — 您 68 岁且属立国一代，可获额外补贴，牙科治疗每年约 **$255**。\n'+
+    '- **保健储蓄（MediSave）** — 仅适用于如复杂拔牙等手术项目，常规洗牙不适用。\n'+
+    '实际情况：综合诊疗所收费约 **$41**，您约需支付 **$10**。东部私人诊所收费 **$95 至 $135**，使用 CHAS 后约需支付 **$45 至 $85**。\n'+
+    '记录显示您自 2023 年以来未申请过牙科补贴，这项补贴一直未被使用。',
+ ms:'Untuk **pencucian dan penggilapan gigi**, tiga perkara terpakai:\n'+
+    '- **Subsidi pergigian CHAS Orange** — kira-kira **$50** tolak setiap prosedur di klinik yang menyertai, termasuk swasta.\n'+
+    '- **Bantuan pergigian warga emas** — anda 68 tahun dan Generasi Merdeka, jadi ada tambahan kira-kira **$255 setahun**.\n'+
+    '- **MediSave** — hanya untuk prosedur pembedahan seperti cabutan sukar, bukan pencucian biasa.\n'+
+    'Dalam praktik: poliklinik mengenakan kira-kira **$41** dan anda bayar kira-kira **$10**. Klinik swasta di Timur mengenakan **$95 hingga $135**, dan dengan CHAS anda bayar kira-kira **$45 hingga $85**.\n'+
+    'Rekod menunjukkan tiada tuntutan gigi sejak 2023, jadi subsidi ini belum diguna.',
+ ta:'**பல் சுத்தம் மற்றும் பாலிஷ்** செய்வதற்கு மூன்று விஷயங்கள் பொருந்தும்:\n'+
+    '- **CHAS Orange பல் மானியம்** — பங்கேற்கும் மருந்தகங்களில் (தனியார் உட்பட) ஒவ்வொரு சிகிச்சைக்கும் சுமார் **$50** தள்ளுபடி.\n'+
+    '- **மூத்த குடிமக்கள் பல் உதவி** — நீங்கள் 68 வயது, Merdeka Generation; ஆண்டுக்கு சுமார் **$255** கூடுதல் உதவி.\n'+
+    '- **MediSave** — கடினமான பல் பிடுங்குதல் போன்ற அறுவை சிகிச்சைகளுக்கு மட்டும், வழக்கமான சுத்தம் செய்வதற்கு அல்ல.\n'+
+    'நடைமுறையில்: பாலிகிளினிக் சுமார் **$41** வசூலிக்கும், நீங்கள் சுமார் **$10** செலுத்துவீர்கள். கிழக்கில் தனியார் மருந்தகம் **$95 முதல் $135**; CHAS-உடன் சுமார் **$45 முதல் $85**.\n'+
+    '2023 முதல் பல் கோரிக்கை இல்லை — இந்த மானியம் பயன்படுத்தப்படாமல் உள்ளது.'},
+
+/* ------------------------------------------------ 2. Healthier SG (EN) --- */
+hsg:{
+ en:'**Healthier SG** is a national programme where you enrol with one family doctor who then looks after your long-term health, not only your illnesses.\n'+
+    'Once enrolled you get:\n'+
+    '- a health plan agreed with that one doctor\n'+
+    '- **nationally recommended screenings at no cost to you**\n'+
+    '- **recommended vaccinations at no cost to you**\n'+
+    '- lower fees for chronic care at your enrolled clinic\n'+
+    'This demo profile is already enrolled at **Bedok Central Family Clinic**, which is why a health screening there shows **$0** while the same screening privately shows **$220 to $420**.',
+ zh:'**Healthier SG（健康SG）** 是一项全国计划：您与一位家庭医生注册，由他长期照顾您的整体健康，而不只是治病。\n'+
+    '注册后您可获得：\n'+
+    '- 与该位医生共同制定的健康计划\n'+
+    '- **免费的国家建议筛查**\n'+
+    '- **免费的建议疫苗接种**\n'+
+    '- 在注册诊所享有更低的慢性病护理费用\n'+
+    '本示范资料已在 **Bedok Central Family Clinic** 注册，因此在该处的健康检查显示为 **$0**，而同样的检查在私人机构则为 **$220 至 $420**。',
+ ms:'**Healthier SG** ialah program kebangsaan di mana anda berdaftar dengan satu doktor keluarga yang menjaga kesihatan jangka panjang anda, bukan hanya penyakit anda.\n'+
+    'Setelah berdaftar anda mendapat:\n'+
+    '- pelan kesihatan yang disepakati dengan doktor itu\n'+
+    '- **pemeriksaan yang disyorkan tanpa kos kepada anda**\n'+
+    '- **vaksinasi yang disyorkan tanpa kos kepada anda**\n'+
+    '- bayaran lebih rendah untuk rawatan kronik di klinik anda\n'+
+    'Profil demo ini sudah berdaftar di **Bedok Central Family Clinic**, sebab itu pemeriksaan kesihatan di sana menunjukkan **$0** manakala secara swasta **$220 hingga $420**.',
+ ta:'**Healthier SG** என்பது ஒரு தேசியத் திட்டம் — ஒரு குடும்ப மருத்துவரிடம் பதிவு செய்து, அவர் உங்கள் நோய்களை மட்டுமல்ல, நீண்டகால உடல்நலத்தையும் கவனித்துக்கொள்வார்.\n'+
+    'பதிவு செய்தபின் உங்களுக்குக் கிடைப்பவை:\n'+
+    '- அந்த மருத்துவருடன் ஒப்புக்கொள்ளப்பட்ட சுகாதாரத் திட்டம்\n'+
+    '- **பரிந்துரைக்கப்பட்ட பரிசோதனைகள் உங்களுக்குச் செலவின்றி**\n'+
+    '- **பரிந்துரைக்கப்பட்ட தடுப்பூசிகள் உங்களுக்குச் செலவின்றி**\n'+
+    '- பதிவுசெய்த மருந்தகத்தில் நீடித்த நோய் சிகிச்சைக்குக் குறைந்த கட்டணம்\n'+
+    'இந்த மாதிரி விவரம் ஏற்கனவே **Bedok Central Family Clinic**-இல் பதிவு செய்யப்பட்டுள்ளது; அதனால் அங்கு சுகாதாரப் பரிசோதனை **$0**, தனியாரில் அதே பரிசோதனை **$220 முதல் $420**.'},
+
+/* ---------------------- 3. Healthier SG asked in Chinese (always zh) ----- */
+hsg_zh:{ all:
+ '**Healthier SG（健康SG）** 是新加坡的全国性健康计划。您只需与一位家庭医生注册，由这位医生长期负责您的整体健康，而不是每次生病才换一间诊所。\n'+
+ '注册后您可享有：\n'+
+ '- 由这位医生与您共同制定的个人健康计划\n'+
+ '- **免费的国家建议筛查**\n'+
+ '- **免费的建议疫苗接种**\n'+
+ '- 在注册诊所看慢性病，费用更低\n'+
+ '以本示范资料为例：已在 **Bedok Central Family Clinic** 注册，因此该处健康检查为 **$0**；若到私人诊所，同样的检查需 **$220 至 $420**。\n'+
+ '补贴金额仅供说明参考。'},
+
+/* ------------------------------------------------ fallback: CHAS -------- */
+chas:{
+ en:'**CHAS** is the Community Health Assist Scheme. Your card gives you a subsidy at any participating clinic — and that includes private GPs and private dentists, not only polyclinics.\n'+
+    'This demo profile holds a **CHAS Orange** card, which means:\n'+
+    '- about **$26.50** off a GP consultation\n'+
+    '- about **$50** off a routine dental procedure\n'+
+    '- about **$56** off a chronic disease follow-up\n'+
+    'Look for the **Surveyed** or **Clinic-published** tag on a private card. If the clinic participates in CHAS, the subsidy is already taken off the figure you see.',
+ zh:'**CHAS**（社区健康援助计划）的卡片可让您在任何参与诊所获得补贴 — 包括私人家庭医生与私人牙医，不限于综合诊疗所。\n'+
+    '本示范资料持有 **CHAS 橙卡**，即：\n'+
+    '- 家庭医生问诊减免约 **$26.50**\n'+
+    '- 常规牙科治疗减免约 **$50**\n'+
+    '- 慢性病复诊减免约 **$56**\n'+
+    '请留意私人诊所卡片上的「实地调查」或「诊所公布」标签。若该诊所参与 CHAS，您看到的金额已扣除补贴。',
+ ms:'**CHAS** ialah Community Health Assist Scheme. Kad anda memberi subsidi di mana-mana klinik yang menyertai — termasuk GP dan doktor gigi swasta, bukan hanya poliklinik.\n'+
+    'Profil demo ini memegang kad **CHAS Orange**, bermaksud:\n'+
+    '- kira-kira **$26.50** tolak konsultasi GP\n'+
+    '- kira-kira **$50** tolak prosedur gigi biasa\n'+
+    '- kira-kira **$56** tolak susulan penyakit kronik\n'+
+    'Cari tanda **Disurvei** atau **Diterbitkan klinik** pada kad swasta.',
+ ta:'**CHAS** என்பது Community Health Assist Scheme. உங்கள் அட்டை பங்கேற்கும் எந்த மருந்தகத்திலும் மானியம் தரும் — பாலிகிளினிக் மட்டுமல்ல, தனியார் மருத்துவர்கள் மற்றும் பல் மருத்துவர்களும் அடங்கும்.\n'+
+    'இந்த மாதிரி விவரத்தில் **CHAS Orange** அட்டை உள்ளது:\n'+
+    '- மருத்துவர் ஆலோசனையில் சுமார் **$26.50** தள்ளுபடி\n'+
+    '- வழக்கமான பல் சிகிச்சையில் சுமார் **$50**\n'+
+    '- நீடித்த நோய் தொடர் சிகிச்சையில் சுமார் **$56**\n'+
+    'தனியார் அட்டையில் **கணக்கெடுப்பு** அல்லது **மருந்தகம் வெளியிட்டது** குறிப்பைப் பாருங்கள்.'},
+
+/* ---------------------------------------------- fallback: MediSave ------ */
+medisave:{
+ en:'**MediSave** is your own savings, not a government grant, so it lowers the cash you take out of your pocket rather than the fee itself.\n'+
+    'For the treatments on this page:\n'+
+    '- **Surgical dental work**, such as a difficult extraction, can be paid from MediSave, roughly **$300 a year** in this demo.\n'+
+    '- **Chronic disease follow-up** can draw on MediSave under the chronic limit.\n'+
+    '- **Routine scaling and polishing** cannot. That one relies on CHAS instead.\n'+
+    'A polyclinic scaling at **$41** would still be paid in cash, but at roughly **$10** after subsidy that is rarely the problem.',
+ zh:'**保健储蓄（MediSave）** 是您自己的储蓄，而非政府补助，因此它减少的是您掏出的现金，而不是收费本身。\n'+
+    '就本页的治疗项目而言：\n'+
+    '- **牙科手术**（如复杂拔牙）可使用保健储蓄支付，本示范中每年约 **$300**。\n'+
+    '- **慢性病复诊** 可在慢性病额度内动用保健储蓄。\n'+
+    '- **常规洗牙抛光** 不可使用，需依靠 CHAS。\n'+
+    '综合诊疗所洗牙 **$41** 仍需现金支付，但补贴后约 **$10**，通常不构成负担。',
+ ms:'**MediSave** ialah simpanan anda sendiri, bukan pemberian kerajaan, jadi ia mengurangkan tunai yang anda keluarkan, bukan bayaran itu sendiri.\n'+
+    'Untuk rawatan di halaman ini:\n'+
+    '- **Pembedahan gigi** seperti cabutan sukar boleh dibayar dari MediSave, kira-kira **$300 setahun** dalam demo ini.\n'+
+    '- **Susulan penyakit kronik** boleh guna MediSave dalam had kronik.\n'+
+    '- **Pencucian gigi biasa** tidak boleh. Itu bergantung pada CHAS.\n'+
+    'Pencucian poliklinik **$41** masih dibayar tunai, tetapi kira-kira **$10** selepas subsidi.',
+ ta:'**MediSave** என்பது உங்கள் சொந்த சேமிப்பு, அரசு உதவித்தொகை அல்ல — எனவே அது கட்டணத்தைக் குறைக்காமல், நீங்கள் எடுக்கும் பணத்தைக் குறைக்கிறது.\n'+
+    'இந்தப் பக்கத்தின் சிகிச்சைகளுக்கு:\n'+
+    '- **பல் அறுவை சிகிச்சை** (கடினமான பிடுங்குதல் போன்றவை) MediSave-இல் செலுத்தலாம் — இந்த மாதிரியில் ஆண்டுக்கு சுமார் **$300**.\n'+
+    '- **நீடித்த நோய் தொடர் சிகிச்சை** நீடித்த வரம்பிற்குள் MediSave பயன்படுத்தலாம்.\n'+
+    '- **வழக்கமான பல் சுத்தம்** பயன்படுத்த முடியாது; அதற்கு CHAS.\n'+
+    'பாலிகிளினிக் பல் சுத்தம் **$41** பணமாகவே செலுத்தப்படும், ஆனால் மானியத்திற்குப் பின் சுமார் **$10**.'},
+
+/* ------------------------------------------- fallback: unrecognised ----- */
+unknown:{
+ en:'I did not follow that one. This is a scripted demo, so I only answer a small set of questions well.\n'+
+    'Try one of these:',
+ zh:'抱歉，我未能理解这个问题。这是预设脚本的演示，因此我只能较好地回答少数问题。\n'+
+    '可以试试以下问题：',
+ ms:'Saya tidak faham soalan itu. Ini demo berskrip, jadi saya hanya menjawab beberapa soalan.\n'+
+    'Cuba salah satu ini:',
+ ta:'அது எனக்குப் புரியவில்லை. இது முன் தயாரிக்கப்பட்ட மாதிரி, சில கேள்விகளுக்கே பதிலளிக்க முடியும்.\n'+
+    'இவற்றில் ஒன்றை முயற்சிக்கவும்:'}
+};
+
+/* Keyword table. First match wins; zh Healthier SG is checked before hsg. */
+var INTENTS = [
+  { id:'hsg_zh', words:['用中文','中文解释','华语','用华语','解释 healthier','中文 healthier','healthier sg 中文'] },
+  { id:'dental', words:['dental','tooth','teeth','scaling','polish','denture','extraction','filling','牙','洗牙','假牙','拔牙','补牙','gigi','pergigian','பல்'] },
+  { id:'hsg',    words:['healthier','health sg','hsg','enrol','enroll','family doctor','健康sg','健康 sg','家庭医生','sihat'] },
+  { id:'chas',   words:['chas','orange','blue','card','community health assist','橙卡','蓝卡','补助卡','kad','அட்டை'] },
+  { id:'medisave', words:['medisave','savings','cpf','保健储蓄','储蓄','simpanan'] }
+];
+
+/* ==========================================================================
+   State (plain JS variables only — no localStorage, no sessionStorage)
+   ========================================================================== */
+var S = {
+  lang:'en',
+  treatment:'scaling',
+  region:'east',
+  sort:'pay',
+  rows:[],
+  expanded:null,
+  acOpen:false, acIdx:-1, acItems:[],
+  chatOpen:false, chatFs:1, chatBusy:false
+};
+
+/* ------------------------------------------------------------ i18n helpers */
+/* simple illustrated avatar, inline so it works offline */
+var AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><defs><clipPath id='c'><circle cx='48' cy='48' r='48'/></clipPath></defs><g clip-path='url(%23c)'><rect width='96' height='96' fill='%23d9ecec'/><circle cx='48' cy='38' r='17' fill='%23f0cdb4'/><path d='M31 36a17 17 0 0 1 34 0c0-4-3-9-8-10-4-1-7 1-11 0-5-1-9 3-11 6-2 2-4 3-4 4z' fill='%23b9c3c6'/><path d='M48 58c15 0 27 10 29 24 1 5 1 9 1 14H18c0-5 0-9 1-14 2-14 14-24 29-24z' fill='%230b4a4d'/><path d='M40 58l8 11 8-11c-3-1-5-2-8-2s-5 1-8 2z' fill='%23eef6f6'/><circle cx='41' cy='37' r='2.1' fill='%2310262b'/><circle cx='55' cy='37' r='2.1' fill='%2310262b'/><path d='M42 46c3 3 9 3 12 0' fill='none' stroke='%2310262b' stroke-width='2' stroke-linecap='round'/><path d='M34 33c3-2 6-2 9-1M53 32c3-1 6-1 9 1' fill='none' stroke='%238c9598' stroke-width='2' stroke-linecap='round'/></g></svg>";
+
+function t(key, vars){
+  var e = T[key];
+  var s = e ? (e[S.lang] || e.en || e.all || '') : ('[' + key + ']');
+  if (e && e.all) s = e.all;
+  if (vars) for (var k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+                  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function $(id){ return document.getElementById(id); }
+function money(n){
+  if (n === 0) return '$0';
+  var r = Math.round(n * 100) / 100;
+  return '$' + (r % 1 === 0 ? r.toFixed(0) : r.toFixed(2));
+}
+function priceText(p){
+  return p.range ? money(p.low) + ' – ' + money(p.high) : money(p.low);
+}
+function payText(r){
+  if (r.payHigh === 0) return t('free');
+  return r.full.range ? money(r.payLow) + ' – ' + money(r.payHigh) : money(r.payLow);
+}
+function stars(rating){
+  var full = Math.floor(rating), half = rating - full >= 0.5;
+  var s = '';
+  for (var i = 0; i < 5; i++) s += (i < full) ? '★' : (i === full && half ? '⯪' : '☆');
+  return s;
+}
+function typeKey(ty){ return ty === 'hsg' ? 'type_hsg' : 'type_' + ty; }
+function badgeCls(ty){ return ty === 'hsg' ? 'hsg' : ty; }
+
+/* ==========================================================================
+   Search: autocomplete over the fixed treatment list
+   ========================================================================== */
+function trLabel(id){ return t('tr_' + id); }
+
+function renderRegionOptions(){
+  var sel = $('rg');
+  sel.innerHTML = REGIONS.map(function(r){
+    return '<option value="' + r.id + '">' + esc(t('rg_' + r.id)) + '</option>';
+  }).join('');
+  sel.value = S.region;
+}
+
+function acMatches(q){
+  q = (q || '').trim().toLowerCase();
+  return TREATMENTS.filter(function(tr){
+    if (!q) return true;
+    var l = trLabel(tr.id).toLowerCase(), en = T['tr_' + tr.id].en.toLowerCase();
+    return l.indexOf(q) > -1 || en.indexOf(q) > -1;
+  });
+}
+
+function openAc(list){
+  S.acItems = list; S.acIdx = -1; S.acOpen = true;
+  var ul = $('acList'), html = '', lastKind = '';
+  if (!list.length){ closeAc(); return; }
+  for (var i = 0; i < list.length; i++){
+    var tr = list[i];
+    if (tr.kind !== lastKind){
+      html += '<li class="ac-gp" role="presentation">' +
+              esc(t(tr.kind === 'dental' ? 'gpDental' : 'gpMedical')) + '</li>';
+      lastKind = tr.kind;
+    }
+    html += '<li class="ac-it" role="option" id="ac-' + tr.id + '" aria-selected="false" ' +
+            'data-id="' + tr.id + '" tabindex="-1">' +
+            '<span>' + esc(trLabel(tr.id)) + '</span>' +
+            '<span class="ac-k">' + esc(t(tr.kind === 'dental' ? 'gpDental' : 'gpMedical')) + '</span></li>';
+  }
+  ul.innerHTML = html; ul.hidden = false;
+  $('tx').setAttribute('aria-expanded','true');
+}
+function closeAc(){
+  S.acOpen = false; S.acIdx = -1;
+  $('acList').hidden = true;
+  $('tx').setAttribute('aria-expanded','false');
+  $('tx').removeAttribute('aria-activedescendant');
+}
+function moveAc(step){
+  if (!S.acOpen){ openAc(acMatches($('tx').value)); if (!S.acOpen) return; }
+  var items = $('acList').querySelectorAll('.ac-it');
+  if (!items.length) return;
+  S.acIdx = (S.acIdx + step + items.length) % items.length;
+  for (var i = 0; i < items.length; i++)
+    items[i].setAttribute('aria-selected', i === S.acIdx ? 'true' : 'false');
+  var cur = items[S.acIdx];
+  $('tx').setAttribute('aria-activedescendant', cur.id);
+  cur.scrollIntoView({ block:'nearest' });
+}
+function pickAc(id){
+  S.treatment = id;
+  $('tx').value = trLabel(id);
+  closeAc();
+  runSearch();
+}
+
+function wireSearch(){
+  var tx = $('tx');
+  tx.addEventListener('input', function(){ openAc(acMatches(tx.value)); });
+  tx.addEventListener('focus', function(){ openAc(acMatches('')); });
+  tx.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowDown'){ e.preventDefault(); moveAc(1); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); moveAc(-1); }
+    else if (e.key === 'Enter'){
+      if (S.acOpen && S.acIdx > -1){
+        e.preventDefault();
+        pickAc($('acList').querySelectorAll('.ac-it')[S.acIdx].getAttribute('data-id'));
+      }
+    } else if (e.key === 'Escape'){ closeAc(); }
+  });
+  $('acList').addEventListener('click', function(e){
+    var it = e.target.closest('.ac-it');
+    if (it) pickAc(it.getAttribute('data-id'));
+  });
+  document.addEventListener('click', function(e){
+    if (S.acOpen && !e.target.closest('.f-tx')) closeAc();
+  });
+  $('rg').addEventListener('change', function(){ S.region = $('rg').value; runSearch(); });
+  $('searchForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    /* resolve free text to the closest treatment, keep current if no match */
+    var m = acMatches(tx.value);
+    if (m.length) S.treatment = m[0].id;
+    tx.value = trLabel(S.treatment);
+    closeAc();
+    runSearch();
+  });
+}
+
+/* ==========================================================================
+   My schemes
+   ========================================================================== */
+function renderSchemes(){
+  var list = schemesFor(S.treatment);
+  $('schemes').innerHTML = list.map(function(sc){
+    var name = t('sc_' + sc.id + '_n');
+    var tag  = sc.dental ? t('tagDental') : t('tagUnused');
+    if (sc.id === 'healthier-sg') tag = t('tagActive');
+    return '<article class="sch' + (sc.dental ? ' dental' : '') + '">' +
+      '<div class="sch-top"><h3 class="sch-name">' + esc(name) + '</h3>' +
+      '<span class="sch-tag">' + esc(tag) + '</span></div>' +
+      '<p class="sch-why">' + esc(t('sc_' + sc.id + '_w')) + '</p>' +
+      '<div class="sch-amt"><b>' + esc(sc.amount) + '</b>' +
+      '<span class="vh"> </span>' +
+      '<span style="font-size:.95rem;color:var(--muted);font-weight:700">' +
+      esc(t('upTo') + ' ' + sc.amount + ' ' + t(sc.per)) + '</span><br>' +
+      '<span class="illus">' + esc(t('illustrative')) + '</span></div>' +
+      '<button type="button" class="btn btn-sec sch-apply" data-scheme="' + sc.id + '">' +
+      esc(t('apply')) + '</button></article>';
+  }).join('');
+}
+
+/* ==========================================================================
+   Savings headline
+   ========================================================================== */
+function renderSavings(){
+  var s = savingsFor(S.rows);
+  var el = $('savings');
+  if (!s.row){ el.innerHTML = ''; return; }
+  if (s.amount <= 0){
+    el.innerHTML = '<p class="savings-main">' + esc(t('savingsNone')) + '</p>';
+    return;
+  }
+  el.innerHTML =
+    '<p class="savings-main">' + t('savingsLine', { x:s.amount }) + '</p>' +
+    '<p class="savings-sub">' +
+      esc(t('savingsSub', { name:s.row.provider.name })) +
+      '<br><span class="illus-w">' + esc(t('illustrative')) + '</span></p>';
+}
+
+/* ==========================================================================
+   Results list
+   ========================================================================== */
+function sortRows(){
+  var r = S.rows.slice();
+  if (S.sort === 'distance') r.sort(function(a,b){ return a.distance - b.distance || byPay(a,b); });
+  else if (S.sort === 'rating') r.sort(function(a,b){
+    return b.provider.rating - a.provider.rating || b.provider.reviews - a.provider.reviews;
+  });
+  else r.sort(byPay);
+  S.rows = r;
+}
+
+function calcLine(r){
+  var full = r.full.range ? money(r.full.low) + ' – ' + money(r.full.high) : money(r.full.low);
+  var sub  = r.subLow === r.subHigh ? money(r.subLow) : money(r.subLow) + ' – ' + money(r.subHigh);
+  return t(r.explainKey, { full:full, sub:sub, pay:payText(r) });
+}
+
+function cardHtml(r, i){
+  var p = r.provider, isOpen = S.expanded === p.id;
+  var rank = (i === 0 && S.sort === 'pay') ?
+    '<span class="rank">' + esc(t('recommended')) + '</span>' : '';
+  var provTagCls = p.src === 'estimated' ? 'prov est'
+                 : p.src === 'published' ? 'prov pub' : 'prov';
+  var hrs = p.hours.map(function(h){
+    return '<div><span>' + esc(t('hr_' + h[0])) + '</span><b>' +
+           esc(h[1] === 'Closed' ? t('closed') : h[1]) + '</b></div>';
+  }).join('');
+  var revs = p.rev.map(function(txt, k){
+    return '<div class="rev"><p class="rv-t"><span>' +
+      (k === 0 ? 'Verified patient' : 'Verified patient') +
+      '</span><span class="st" aria-hidden="true">' + stars(k === 0 ? 5 : 4) + '</span></p>' +
+      '<q>' + esc(txt) + '</q></div>';
+  }).join('');
+
+  return '<li class="card' + (isOpen ? ' open' : '') + '" data-pid="' + p.id + '">' +
+    '<button type="button" class="card-btn" aria-expanded="' + (isOpen ? 'true' : 'false') +
+      '" aria-controls="det-' + p.id + '">' +
+      '<span class="c-l">' +
+        '<span class="c-name">' + esc(p.name) + rank + '</span>' +
+        '<span class="badge ' + badgeCls(p.type) + '">' +
+          '<span class="dot" aria-hidden="true"></span>' + esc(t(typeKey(p.type))) + '</span>' +
+        '<span class="c-meta">' +
+          '<span><span class="st" aria-hidden="true">' + stars(p.rating) + '</span> ' +
+            '<b>' + p.rating.toFixed(1) + '</b> / 5 · ' + esc(t('reviewsN', { n:p.reviews })) + '</span>' +
+          '<span>' + esc(t('kmAway', { d:r.distance.toFixed(1) })) + '</span>' +
+        '</span>' +
+        '<span class="c-open">' + esc(isOpen ? t('closeDet') : t('openDet')) + '</span>' +
+      '</span>' +
+      '<span class="c-r">' +
+        '<span class="full">' + esc(t('fullPrice')) + ': <span class="v">' +
+          esc(priceText(r.full)) + '</span></span>' +
+        '<span class="pay">' +
+          '<span class="pay-lb">' + esc(t('youPay')) + '</span>' +
+          '<span class="pay-v' + (r.payHigh === 0 ? ' free' : '') + '">' + esc(payText(r)) + '</span>' +
+        '</span>' +
+        '<span class="' + provTagCls + '">' + esc(t('src_' + p.src)) + '</span>' +
+      '</span>' +
+    '</button>' +
+    '<div class="det" id="det-' + p.id + '"' + (isOpen ? '' : ' hidden') + '>' +
+      '<div><h4>' + esc(t('addrH')) + '</h4><p>' + esc(p.address) + '</p>' +
+        '<div class="hrs">' + hrs + '</div></div>' +
+      '<div><h4>' + esc(t('revH')) + '</h4>' + revs + '</div>' +
+      '<p class="calc"><b>' + esc(t('calcH')) + ':</b> ' + esc(calcLine(r)) +
+        '<span class="illus-i">' + esc(t('illustrative')) + '</span></p>' +
+    '</div></li>';
+}
+
+function renderResults(){
+  sortRows();
+  $('cards').innerHTML = S.rows.map(cardHtml).join('');
+  $('resCount').textContent = t('resCount', {
+    n:S.rows.length, tr:trLabel(S.treatment).toLowerCase(), rg:t('rg_' + S.region)
+  });
+}
+
+function toggleCard(pid){
+  S.expanded = (S.expanded === pid) ? null : pid;
+  renderResults();
+  var el = document.querySelector('.card[data-pid="' + pid + '"] .card-btn');
+  if (el) el.focus();
+}
+
+/* ==========================================================================
+   Search driver — recomputes everything downstream
+   ========================================================================== */
+function runSearch(){
+  S.rows = buildResults(S.treatment, S.region);
+  S.expanded = null;
+  renderSchemes();
+  renderSavings();
+  renderResults();
+  renderPins();
+}
+
+/* ==========================================================================
+   Map: pins over the stylised outline. Hover OR focus OR tap highlights the
+   matching card — never hover-only.
+   ========================================================================== */
+var MAP = { map:null, layer:null, markers:{}, ready:false, failed:false };
+
+/* Boot the real map once. If Leaflet did not load (offline, blocked CDN) we
+   reveal the schematic SVG instead so the page still works. */
+function mapBoot(){
+  if (MAP.ready || MAP.failed) return;
+
+  /* Leaflet comes from a CDN, so it needs a network connection. If it is not
+     there, say so plainly rather than pretending the map is loading. */
+  if (typeof window.L === 'undefined'){
+    MAP.failed = true;
+    $('mapLoadingTx').textContent = t('mapOffline');
+    $('mapFit').hidden = true;
+    return;
+  }
+
+  MAP.map = L.map('leaflet', {
+    center: REGION_GEO[S.region] || REGION_GEO.central,
+    zoom: 12,
+    scrollWheelZoom: false,      /* don't hijack page scroll */
+    zoomControl: true
+  });
+  /* wheel zoom only after the user clicks into the map */
+  MAP.map.on('focus', function(){ MAP.map.scrollWheelZoom.enable(); });
+  MAP.map.on('blur',  function(){ MAP.map.scrollWheelZoom.disable(); });
+
+  /* Esri "Light Gray Canvas": muted base plus a labels-only overlay, so the
+     coloured clinic pins stay the loudest thing on the map. Needs no API key.
+     Its deepest native level is 16, so maxNativeZoom lets Leaflet upscale
+     past that instead of requesting tiles that would 404. */
+  var OSM_ATTR  = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+  var ESRI_ATTR = 'Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>';
+  var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+
+  var tiles = L.tileLayer(ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom:19, maxNativeZoom:16, crossOrigin:true, attribution:ESRI_ATTR
+  }).addTo(MAP.map);
+
+  L.tileLayer(ESRI + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom:19, maxNativeZoom:16, crossOrigin:true, pane:'shadowPane'
+  }).addTo(MAP.map);
+
+  /* One-time fallback to OSM if Esri cannot be reached at all. Guarded by a
+     counter so stray errors while panning don't tear down a working basemap. */
+  var swapped = false, okTiles = 0, errTiles = 0;
+  tiles.on('tileload', function(){ okTiles++; });
+  tiles.on('tileerror', function(){
+    if (swapped) return;
+    if (++errTiles < 4 || okTiles > 0) return;
+    swapped = true;
+    MAP.map.removeLayer(tiles);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom:19, attribution:OSM_ATTR
+    }).addTo(MAP.map);
+  });
+
+  MAP.layer = L.layerGroup().addTo(MAP.map);
+  MAP.ready = true;
+  $('mapLoading').hidden = true;
+  renderPins();
+}
+
+function markerIcon(p){
+  return L.divIcon({
+    className: 'mk mk-' + badgeCls(p.type),
+    html: '<span class="mk-d"><span>' + esc(t(typeKey(p.type)).charAt(0)) + '</span></span>',
+    iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -32]
+  });
+}
+function popupHtml(p, r){
+  var free = r.payHigh === 0 ? ' free' : '';
+  return '<span class="pop-n">' + esc(p.name) + '</span>' +
+    '<span class="pop-a">' + esc(p.address) + '</span>' +
+    '<span class="pop-a">' + esc(t(typeKey(p.type))) + ' · ' +
+      esc(t('kmAway', { d:r.distance.toFixed(1) })) + '</span>' +
+    '<span class="pop-p"><span class="lb">' + esc(t('youPay')) + '</span>' +
+      '<span class="v' + free + '">' + esc(payText(r)) + '</span></span>' +
+    '<button type="button" class="pop-b" data-goto="' + p.id + '">' +
+      esc(t('mapViewCard')) + '</button>';
+}
+
+function renderPins(){
+  /* legend is shared by both map modes */
+  $('legend').innerHTML = ['public','hsg','private'].map(function(ty){
+    return '<li><span class="sw p-' + ty + '" aria-hidden="true"></span>' +
+           esc(t(typeKey(ty === 'hsg' ? 'hsg' : ty))) + '</li>';
+  }).join('');
+
+  if (!MAP.ready) return;
+
+  MAP.layer.clearLayers();
+  MAP.markers = {};
+
+  var pts = [];
+  S.rows.forEach(function(r){
+    var p = r.provider;
+    if (p.lat == null) return;
+    var m = L.marker([p.lat, p.lng], {
+      icon: markerIcon(p),
+      title: p.name,
+      alt: p.name + ' — ' + t(typeKey(p.type)) + ' — ' + t('youPay') + ' ' + payText(r),
+      riseOnHover: true
+    });
+    m.bindPopup(popupHtml(p, r), { minWidth:250, maxWidth:300 });
+    m.on('mouseover', function(){ highlight(p.id, true); });
+    m.on('mouseout',  function(){ highlight(p.id, false); });
+    m.on('click',     function(){ S.expanded = p.id; renderResults(); });
+    m.addTo(MAP.layer);
+    MAP.markers[p.id] = m;
+    pts.push([p.lat, p.lng]);
+  });
+  fitMap(pts);
+}
+
+function fitMap(pts){
+  if (!MAP.ready) return;
+  pts = pts || S.rows.filter(function(r){ return r.provider.lat != null; })
+                     .map(function(r){ return [r.provider.lat, r.provider.lng]; });
+  if (pts.length > 1) MAP.map.fitBounds(L.latLngBounds(pts), { padding:[42,42], maxZoom:15 });
+  else if (pts.length === 1) MAP.map.setView(pts[0], 15);
+}
+
+function highlight(pid, on){
+  var c = document.querySelector('.card[data-pid="' + pid + '"]');
+  if (c) c.classList.toggle('hl', on);
+  var m = MAP.markers[pid];
+  if (m && m._icon) m._icon.classList.toggle('on', on);
+}
+function wireMap(){
+  /* "See full details" inside a Leaflet popup */
+  $('mapStage').addEventListener('click', function(e){
+    var b = e.target.closest('[data-goto]');
+    if (!b) return;
+    var pid = b.getAttribute('data-goto');
+    if (MAP.map) MAP.map.closePopup();
+    S.expanded = pid;
+    renderResults();
+    var c = document.querySelector('.card[data-pid="' + pid + '"]');
+    if (c){ c.classList.add('hl'); c.scrollIntoView({ behavior:'smooth', block:'center' }); }
+  });
+  $('mapFit').addEventListener('click', function(){ fitMap(); });
+
+}
+
+/* ==========================================================================
+   Static sections: stubs + price database footer
+   ========================================================================== */
+function renderStatic(){
+  $('bannerTx').textContent = t('banner');
+  $('bannerX').textContent  = t('dismiss');
+  $('markSub').textContent  = t('tagline');
+  $('langLb').textContent   = t('language');
+  $('signInBtn').textContent = t('signIn');
+  $('acctBtn').setAttribute('aria-label', t('acctOpen'));
+  $('acctImg').src = AVATAR;
+  $('acctImg2').src = AVATAR;
+  $('acctImg').alt = '';
+  $('acctImg2').alt = '';
+  $('acctNm').textContent  = t('acctNm');
+  $('acctSub').textContent = t('acctSub');
+  $('acctFacts').innerHTML = ['acctF1','acctF2','acctF3']
+    .map(function(k){ return '<li>' + t(k) + '</li>'; }).join('');
+  $('acctTag').textContent = t('acctTag');
+  document.querySelector('.skip').textContent = t('skip');
+
+  $('searchH').textContent  = t('pageH');
+  $('searchSub').textContent= t('pageSub');
+  $('lbTx').textContent     = t('lbTx');
+  $('lbRg').textContent     = t('lbRg');
+  $('goBtn').textContent    = t('go');
+  $('acHint').textContent   = t('acHint');
+  $('schH').textContent     = t('schH');
+  $('schSub').textContent   = t('schSub');
+  $('resH').textContent     = t('resH');
+  $('sortLb').textContent   = t('sortLb');
+  document.querySelectorAll('.sort').forEach(function(b){
+    b.textContent = t('sort_' + b.getAttribute('data-sort'));
+  });
+  $('mapH').textContent     = t('mapH');
+  $('mapSub').textContent   = t('mapSubReal');
+  $('legH').textContent     = t('legH');
+  $('mapNote').textContent  = t('mapNoteReal');
+  $('mapFit').textContent   = t('mapFit');
+  $('mapLoadingTx').textContent = t('mapLoading');
+
+  $('stubH').textContent    = t('stubH');
+  $('stubSub').textContent  = t('stubSub');
+  $('stubList').innerHTML = ['pay','book','login','live'].map(function(k){
+    return '<li class="stub"><p class="sb-t">' + esc(t('stub_' + k + '_t')) +
+      '<span class="sb-tag">' + esc(t('stub_tag')) + '</span></p>' +
+      '<p>' + esc(t('stub_' + k + '_d')) + '</p></li>';
+  }).join('');
+
+  $('dbH').textContent      = t('dbH');
+  $('dbLede').textContent   = t('dbLede');
+  $('dbList').innerHTML = [1,2,3,4].map(function(n){
+    return '<li class="db"><span class="db-n">' + n + '</span>' +
+      '<h3>' + esc(t('db' + n + '_t')) + '</h3>' +
+      '<p>' + esc(t('db' + n + '_d')) + '</p>' +
+      '<span class="db-s' + (n > 1 ? ' later' : '') + '">' + esc(t('db' + n + '_s')) + '</span></li>';
+  }).join('');
+  $('ftrFine').textContent  = t('ftrFine');
+
+  $('fabLb').textContent    = t('chatOpen');
+  $('chatFab').setAttribute('aria-label', t('chatOpen'));
+  $('chatFab').setAttribute('title', t('chatOpen'));
+  $('chatTitle').textContent= t('chatTitle');
+  $('chatSubT').textContent = t('chatSubT');
+  $('chatX').setAttribute('aria-label', t('chatClose'));
+  syncFsLabel();
+  $('chatRs').setAttribute('aria-label', t('chatResize'));
+  $('chatRs').setAttribute('title', t('chatResize'));
+  $('chatX').textContent    = '✕';
+  $('chatInLb').textContent = t('chatInLb');
+  $('chatIn').setAttribute('placeholder', t('chatInLb'));
+  $('chatSend').textContent = t('chatSend');
+  $('fszLb').textContent    = t('fszLb');
+  $('modalOk').textContent  = t('modalOk');
+  $('modalFine').textContent= t('modalFine');
+  renderChips();
+}
+
+/* --------------------------------------------------------------------- geo
+   Real Singapore lat/lng so the clinics plot correctly on the basemap.
+   THE CLINICS THEMSELVES ARE STILL FICTIONAL — each coordinate is the real
+   neighbourhood named in that provider's address, not a real clinic site. */
+var GEO = {
+  /* east */
+  'p-bedokres':     [1.3363, 103.9203],
+  'p-simei':        [1.3435, 103.9535],
+  'p-eastpoint':    [1.3390, 103.9553],
+  'h-bedokcentral': [1.3277, 103.9319],
+  'h-tampinesrise': [1.3487, 103.9330],
+  'v-tampinessmile':[1.3452, 103.9412],
+  'v-siglapbay':    [1.3123, 103.9265],
+  'v-eastvale':     [1.3708, 103.9490],
+  'v-eastshore':    [1.3020, 103.9057],
+  /* central */
+  'p-kallangbahru': [1.3196, 103.8663],
+  'p-newtoncrest':  [1.3138, 103.8384],
+  'p-riverdale':    [1.2836, 103.8306],
+  'h-orchidcentral':[1.3352, 103.8493],
+  'v-novacentral':  [1.2782, 103.8503],
+  'v-cityorchard':  [1.3029, 103.8347],
+  /* west */
+  'p-westgate':     [1.3335, 103.7423],
+  'h-boonlaywell':  [1.3465, 103.7141],
+  'h-clementigrove':[1.3138, 103.7654],
+  'v-westlink':     [1.3495, 103.7205],
+  /* north */
+  'p-woodgrove':    [1.4382, 103.7891],
+  'h-northshore':   [1.4256, 103.8358],
+  'v-northpoint':   [1.4423, 103.8005],
+  /* south */
+  'p-harbourview':  [1.2846, 103.8104],
+  'h-southbridge':  [1.2775, 103.8215],
+  'v-southcoast':   [1.2848, 103.8285]
+};
+var REGION_GEO = {
+  north:  [1.4300, 103.8200],
+  south:  [1.2820, 103.8210],
+  east:   [1.3400, 103.9400],
+  west:   [1.3350, 103.7350],
+  central:[1.3100, 103.8420]
+};
+/* attach coordinates onto the provider records */
+PROVIDERS.forEach(function(p){
+  var g = GEO[p.id];
+  if (g){ p.lat = g[0]; p.lng = g[1]; }
+});
+
+/* ==========================================================================
+   Modal
+   ========================================================================== */
+var lastFocus = null;
+/* The expand button is a toggle, so its label has to describe what the next
+   press will do, not the current state. */
+function syncFsLabel(){
+  var full = $('chatPanel').classList.contains('full');
+  var lb = t(full ? 'chatShrink' : 'chatExpand');
+  $('chatFs').setAttribute('aria-label', lb);
+  $('chatFs').setAttribute('title', lb);
+}
+
+function openModal(schemeId){
+  lastFocus = document.activeElement;
+  $('modalH').textContent = t('modalH', { name:t('sc_' + schemeId + '_n') });
+  $('modalBody').innerHTML = t('modalBody');
+  $('modalBd').hidden = false;
+  $('modalOk').focus();
+}
+function closeModal(){
+  $('modalBd').hidden = true;
+  if (lastFocus) lastFocus.focus();
+}
+
+/* ==========================================================================
+   Chat assistant — scripted, with a 600-1000ms typing indicator
+   ========================================================================== */
+function renderChips(){
+  $('chips').innerHTML = CHIPS.map(function(c){
+    return '<button type="button" class="chip" data-chip="' + c.id + '">' +
+           esc(c.label[S.lang] || c.label.en) + '</button>';
+  }).join('');
+}
+function mdToHtml(src){
+  var lines = String(src).split('\n'), out = '', list = [];
+  function flush(){
+    if (list.length){ out += '<ul>' + list.join('') + '</ul>'; list = []; }
+  }
+  lines.forEach(function(ln){
+    var bold = function(s){
+      return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    };
+    if (ln.indexOf('- ') === 0) list.push('<li>' + bold(ln.slice(2)) + '</li>');
+    else { flush(); if (ln.trim()) out += '<p>' + bold(ln) + '</p>'; }
+  });
+  flush();
+  return out;
+}
+function pushMsg(who, html){
+  var d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.innerHTML = html;
+  $('chatLog').appendChild(d);
+  $('chatLog').scrollTop = $('chatLog').scrollHeight;
+  return d;
+}
+function answerFor(text){
+  var q = String(text).toLowerCase();
+  for (var i = 0; i < INTENTS.length; i++){
+    var it = INTENTS[i];
+    for (var j = 0; j < it.words.length; j++){
+      if (q.indexOf(it.words[j]) > -1) return it.id;
+    }
+  }
+  return 'unknown';
+}
+function answerText(id){
+  var a = ANSWERS[id];
+  if (!a) return ANSWERS.unknown[S.lang] || ANSWERS.unknown.en;
+  if (a.all) return a.all;
+  return a[S.lang] || a.en;
+}
+function botReply(intentId){
+  if (S.chatBusy) return;
+  S.chatBusy = true;
+  var tp = document.createElement('div');
+  tp.className = 'typing';
+  tp.setAttribute('aria-label', '…');
+  tp.innerHTML = '<i></i><i></i><i></i>';
+  $('chatLog').appendChild(tp);
+  $('chatLog').scrollTop = $('chatLog').scrollHeight;
+  var wait = 600 + Math.round(Math.random() * 400);   /* 600–1000ms */
+  window.setTimeout(function(){
+    tp.remove();
+    var html = mdToHtml(answerText(intentId));
+    if (intentId !== 'unknown')
+      html += '<span class="m-illus">' + esc(t('illustrative')) + '</span>';
+    pushMsg('bot', html);
+    S.chatBusy = false;
+  }, wait);
+}
+function chatSend(text){
+  if (!text || !text.trim() || S.chatBusy) return;
+  pushMsg('me', mdToHtml(text.trim()));
+  $('chatIn').value = '';
+  botReply(answerFor(text));
+}
+function openChat(){
+  S.chatOpen = true;
+  $('chatPanel').hidden = false;
+  $('chatFab').setAttribute('aria-expanded','true');
+  if (!$('chatLog').children.length) pushMsg('bot', mdToHtml(t('chatGreet')));
+  $('chatIn').focus();
+}
+function closeChat(){
+  S.chatOpen = false;
+  $('chatPanel').hidden = true;
+  $('chatFab').setAttribute('aria-expanded','false');
+  $('chatFab').focus();
+}
+
+/* ==========================================================================
+   Language switch — never resets the current search
+   ========================================================================== */
+function setLang(l){
+  S.lang = l;
+  document.documentElement.lang = (l === 'zh' ? 'zh-SG' : l === 'ms' ? 'ms-SG' : l === 'ta' ? 'ta-SG' : 'en-SG');
+  document.body.className = 'lang-' + l;
+  renderStatic();
+  renderRegionOptions();
+  $('tx').value = trLabel(S.treatment);
+  renderSchemes();
+  renderSavings();
+  renderResults();
+  renderPins();
+}
+
+/* ==========================================================================
+   Wiring + init
+   ========================================================================== */
+function wire(){
+  $('bannerX').addEventListener('click', function(){ $('banner').hidden = true; });
+  $('langSel').addEventListener('change', function(){ setLang($('langSel').value); });
+
+  $('schemes').addEventListener('click', function(e){
+    var b = e.target.closest('.sch-apply');
+    if (b) openModal(b.getAttribute('data-scheme'));
+  });
+  /* ------------------------------------------------------------------
+     Chat sizing: a full-screen toggle, plus a drag handle on the top-left
+     corner. The panel is anchored bottom-right, so dragging that corner
+     out grows it up and to the left, which keeps the input under the
+     user's thumb where it started.
+     ------------------------------------------------------------------ */
+  var panel = $('chatPanel'), rs = $('chatRs');
+
+  $('chatFs').addEventListener('click', function(){
+    var full = panel.classList.toggle('full');
+    this.setAttribute('aria-pressed', String(full));
+    syncFsLabel();
+    $('chatIn').focus();
+  });
+
+  function clampW(px){
+    return Math.max(320, Math.min(px, window.innerWidth  - 32));
+  }
+  function clampH(px){
+    return Math.max(360, Math.min(px, window.innerHeight - 32));
+  }
+  function setSize(w, h){
+    panel.style.setProperty('--cw', clampW(w) + 'px');
+    panel.style.setProperty('--ch', clampH(h) + 'px');
+  }
+
+  var drag = null;
+  rs.addEventListener('pointerdown', function(e){
+    if (panel.classList.contains('full')) return;
+    var r = panel.getBoundingClientRect();
+    drag = { x:e.clientX, y:e.clientY, w:r.width, h:r.height };
+    rs.setPointerCapture(e.pointerId);
+    document.body.classList.add('chat-resizing');
+    e.preventDefault();
+  });
+  rs.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    /* handle is top-left, so moving up/left must increase the size */
+    setSize(drag.w - (e.clientX - drag.x), drag.h - (e.clientY - drag.y));
+  });
+  ['pointerup','pointercancel'].forEach(function(ev){
+    rs.addEventListener(ev, function(e){
+      if (!drag) return;
+      drag = null;
+      try { rs.releasePointerCapture(e.pointerId); } catch (err) {}
+      document.body.classList.remove('chat-resizing');
+    });
+  });
+  /* keyboard resizing, since a drag handle alone is not accessible */
+  rs.addEventListener('keydown', function(e){
+    var step = e.shiftKey ? 80 : 24, r = panel.getBoundingClientRect(), used = true;
+    if      (e.key === 'ArrowLeft')  setSize(r.width + step, r.height);
+    else if (e.key === 'ArrowRight') setSize(r.width - step, r.height);
+    else if (e.key === 'ArrowUp')    setSize(r.width, r.height + step);
+    else if (e.key === 'ArrowDown')  setSize(r.width, r.height - step);
+    else used = false;
+    if (used) e.preventDefault();
+  });
+  /* Keep the panel inside the viewport when the window changes. Only write a
+     size if it is actually out of bounds: writing one unconditionally would
+     pin the panel and stop the font-size buttons widening it afterwards. */
+  window.addEventListener('resize', function(){
+    if (panel.hidden || panel.classList.contains('full')) return;
+    var r = panel.getBoundingClientRect();
+    if (r.width > window.innerWidth - 32 || r.height > window.innerHeight - 32){
+      setSize(r.width, r.height);
+    }
+  });
+
+  $('modalOk').addEventListener('click', closeModal);
+
+  /* ---- sign in (stub) ---- */
+  $('signInBtn').addEventListener('click', function(){
+    lastFocus = document.activeElement;
+    $('modalH').textContent   = t('stub_login_t');
+    $('modalBody').innerHTML  = '<p>' + esc(t('stub_login_d')) + '</p>';
+    $('modalBd').hidden = false;
+    $('modalOk').focus();
+  });
+
+  /* ---- account menu ---- */
+  var acctBtn = $('acctBtn'), acctMenu = $('acctMenu');
+  function setAcct(open){
+    acctMenu.hidden = !open;
+    acctBtn.setAttribute('aria-expanded', String(open));
+  }
+  acctBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    setAcct(acctMenu.hidden);
+  });
+  acctMenu.addEventListener('click', function(e){ e.stopPropagation(); });
+  document.addEventListener('click', function(){ setAcct(false); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !acctMenu.hidden){ setAcct(false); acctBtn.focus(); }
+  });
+  $('modalBd').addEventListener('click', function(e){
+    if (e.target === $('modalBd')) closeModal();
+  });
+
+  $('cards').addEventListener('click', function(e){
+    var b = e.target.closest('.card-btn');
+    if (b) toggleCard(b.closest('.card').getAttribute('data-pid'));
+  });
+
+  $('sortGroup').addEventListener('click', function(e){
+    var b = e.target.closest('.sort'); if (!b) return;
+    S.sort = b.getAttribute('data-sort');
+    document.querySelectorAll('.sort').forEach(function(x){
+      x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+    });
+    S.expanded = null;
+    renderResults(); renderPins();
+  });
+
+  $('chatFab').addEventListener('click', openChat);
+  $('chatX').addEventListener('click', closeChat);
+  $('chatForm').addEventListener('submit', function(e){
+    e.preventDefault(); chatSend($('chatIn').value);
+  });
+  $('chips').addEventListener('click', function(e){
+    var c = e.target.closest('.chip'); if (!c) return;
+    var id = c.getAttribute('data-chip');
+    var chip = CHIPS.filter(function(x){ return x.id === id; })[0];
+    pushMsg('me', esc(chip.label[S.lang] || chip.label.en));
+    botReply(id);
+  });
+  document.querySelector('.fsz').addEventListener('click', function(e){
+    var b = e.target.closest('.fsz-b'); if (!b) return;
+    S.chatFs = parseInt(b.getAttribute('data-fsz'), 10);
+    document.querySelectorAll('.fsz-b').forEach(function(x){
+      x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+    });
+    var pn = $('chatPanel');
+    pn.classList.remove('fs2','fs3');
+    if (S.chatFs === 2) pn.classList.add('fs2');
+    if (S.chatFs === 3) pn.classList.add('fs3');
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    if (!$('modalBd').hidden){ closeModal(); return; }
+    /* In full screen, Escape steps back to the panel before closing the chat. */
+    if (S.chatOpen && $('chatPanel').classList.contains('full')){
+      $('chatFs').click();
+      return;
+    }
+    if (S.chatOpen){ closeChat(); return; }
+    if (S.acOpen) closeAc();
+  });
+
+  wireSearch();
+  wireMap();
+}
+
+/* Pre-populated demo state: Scaling and polishing, East, results rendered. */
+function init(){
+  document.body.className = 'lang-en';
+  renderRegionOptions();
+  renderStatic();
+  $('tx').value = trLabel(S.treatment);
+  $('rg').value = S.region;
+  wire();
+  runSearch();
+  /* Boot the real map after first paint. renderPins() runs again inside
+     mapBoot once Leaflet is up, so markers replace the schematic pins. */
+  mapBoot();
+}
+init();
+
+</script>
+</body>
+</html>
