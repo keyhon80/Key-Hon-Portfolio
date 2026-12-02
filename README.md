@@ -1,6 +1,6 @@
 # keyhon80.github.io
 
-Live at https://keyhon80.github.io (custom domain theflowstatenews.com planned; see Deploy below).
+Live at https://keyhon80.github.io.
 
 My portfolio: a space-explorer star map where each planet is a project, followed by plain, fast sections for anyone who just wants the facts. Hand-written HTML, CSS and canvas, with no framework, no build step and no trackers.
 
@@ -17,9 +17,10 @@ My portfolio: a space-explorer star map where each planet is a project, followed
 - Animation is slow and optional. It stops when the hero is off screen or the tab is hidden, and it is fully static under `prefers-reduced-motion`.
 - The canvas is decorative. The "Navigate" buttons and the sections below give the same content to keyboards, screen readers and recruiters skimming on a phone.
 - All data from JSON goes into the DOM through `textContent`, never `innerHTML`.
+- Project links (demos like `carecompare/` and source repos) open in a new tab, so the portfolio stays open behind them. Use `target="_blank" rel="noopener"`, a visible `&#8599;` and the hidden "(opens in a new tab)" text, like the CareCompare card.
 
 ## Before going public (checklist)
-- [x] Add `resume.pdf` to the root (decide whether the phone number stays in the public copy; the Word résumé also predates SMU)
+- [x] Add `resume.pdf` to the root (public copy, phone number removed)
 - [x] Real links for LinkedIn, GitHub (keyhon80), Medium and TryHackMe (Keyhon)
 - [ ] Optional: drop a profile photo in `assets/` for the LinkedIn hover preview (see the comment in `index.html`)
 - [x] Fill in the Heads Up (Delta Challenge) and CareCompare descriptions
@@ -27,17 +28,14 @@ My portfolio: a space-explorer star map where each planet is a project, followed
 - [ ] Run gitleaks over the full history: `gitleaks detect --source . --log-opts="--all"`
 - [ ] Never link the Command Center artifact or include any of its private data
 
-## Deploy: GitHub Pages on a custom domain
-1. Push this folder as the root of a GitHub repo (keep it private until the checklist is done; Pages on a private repo needs GitHub Pro, so either flip it public at launch or test with a local server first).
-2. Settings, then Pages: deploy from the `main` branch, root folder. Add a `CNAME` file containing `theflowstatenews.com` only once the DNS below is ready; until then the site stays on keyhon80.github.io.
-3. Cloudflare DNS for theflowstatenews.com: remove the leftover records from the old project, then add
-   - `A @` records to 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153
-   - `CNAME www` to `<username>.github.io`
-   - Set the proxy to **DNS only** (grey cloud) so GitHub can issue the HTTPS certificate.
-4. Back in Pages settings, wait for the certificate, then tick **Enforce HTTPS**.
-5. Verify the domain in GitHub account settings, which stops anyone else claiming it on Pages.
+## Deploy: GitHub Pages
+This repo is a GitHub Pages user site, so it is served at https://keyhon80.github.io straight from the root of `main`. There is no build step and no custom domain: push to `main` and the site updates within a minute or two.
 
-Meridian will live separately on meridian.theflowstatenews.com behind a Cloudflare Worker that keeps the API key server-side. If I ever want a private page on the domain, use Cloudflare Access (free for up to 50 users).
+1. Settings, then Pages: source is "Deploy from a branch", `main`, `/ (root)`.
+2. Keep **Enforce HTTPS** ticked.
+3. Don't add a `CNAME` file. It would move the site off keyhon80.github.io.
+
+Other projects get their own repos and are linked from the Missions section. A small static demo can also live in a folder here, like `carecompare/`.
 
 ## Local preview
 `npx http-server -c-1 .` from this folder, then open http://localhost:8080. (The `/plan` page fetches JSON, so opening the file directly won't work.)

@@ -25,7 +25,7 @@ Daily site reviews. Each entry lives on a `review/YYYY-MM-DD` branch until Key H
 
 **Changed:**
 - Replaced the placeholder homepage with his site: `index.html`, `assets/`, `plan/`, `public-map.json`, `.nojekyll`, `.gitignore`, `README.md`. CareCompare stays at `carecompare/`.
-- Left out the private workspace files (`CLAUDE.md`, `command-center/`, `vm/`, `docs/`) and `CNAME`, because a CNAME before the DNS is ready would point the site at a domain that doesn't resolve yet.
+- Left out the private workspace files (`CLAUDE.md`, `command-center/`, `vm/`, `docs/`) and `CNAME`. Key Hon decided the portfolio lives at https://keyhon80.github.io with no custom domain.
 - `resume.pdf` rebuilt from the new Word résumé with the phone number removed. The only content change was the TryHackMe link (now `Keyhon`).
 - Filled both `TODO(Key)` cards: CareCompare (description, link to `/carecompare/`, source) and Delta, renamed to Heads Up (road-safety computer vision minigame, Delta Challenge 2026). Added the paper-trading risk gate and audit trail to Meridian.
 
