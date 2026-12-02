@@ -1,0 +1,7 @@
+# This repo is public. Private data and secrets never go in it.
+.env
+.env.*
+command-center-backup.json
+*.agent-env
+.DS_Store
+Thumbs.db

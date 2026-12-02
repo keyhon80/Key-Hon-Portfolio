@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "generated": "2026-11-25",
+  "branches": {
+    "Security": "Security skills",
+    "Trading": "Trading",
+    "Builds": "Builds",
+    "Languages": "Languages",
+    "Proof": "Proof of work",
+    "Career": "Career pipeline",
+    "Leadership": "Leadership"
+  },
+  "nodes": [
+    {
+      "id": "advai",
+      "title": "Adversarial AI research",
+      "branch": "Security",
+      "status": "idea",
+      "star": false,
+      "hub": false,
+      "x": 1210,
+      "y": 620,
+      "progress": 0,
+      "text": "Research and demos on attacking and defending AI systems, starting with LLM and agent security.",
+      "feeds": [
+        "jobs"
+      ]
+    },
+    {
+      "id": "ai-trading",
+      "title": "AI trading agents",
+      "branch": "Trading",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": 240,
+      "y": 290,
+      "progress": 0,
+      "text": "Building trading agents that start in paper mode with hard limits.",
+      "feeds": [
+        "meridian",
+        "hackathons"
+      ]
+    },
+    {
+      "id": "bot",
+      "title": "FlowState Bot",
+      "branch": "Builds",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": -90,
+      "y": 460,
+      "progress": 40,
+      "text": "An always-on Claude agent on a free cloud VM that sends my daily briefs over Telegram.",
+      "feeds": [
+        "github"
+      ]
+    },
+    {
+      "id": "chinese",
+      "title": "Professional Mandarin",
+      "branch": "Languages",
+      "status": "next",
+      "star": false,
+      "hub": false,
+      "x": -410,
+      "y": 630,
+      "progress": 0,
+      "text": "Building professional Mandarin for work in Singapore and the region.",
+      "feeds": []
+    },
+    {
+      "id": "ctf",
+      "title": "CTF practice",
+      "branch": "Security",
+      "status": "active",
+      "star": true,
+      "hub": false,
+      "x": 620,
+      "y": 200,
+      "progress": 0,
+      "text": "Regular practice, from picoCTF and OverTheWire up to Hack The Box.",
+      "feeds": [
+        "hackathons"
+      ]
+    },
+    {
+      "id": "github",
+      "title": "GitHub projects",
+      "branch": "Proof",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": 230,
+      "y": 590,
+      "progress": 0,
+      "text": "Public repos with setup guides and no secrets in the history.",
+      "feeds": [
+        "resume"
+      ]
+    },
+    {
+      "id": "hackathons",
+      "title": "CTFs & hackathons",
+      "branch": "Security",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": 630,
+      "y": 420,
+      "progress": 0,
+      "text": "Competing in Singapore CTFs and hackathons, and writing up what I learn.",
+      "feeds": [
+        "resume"
+      ]
+    },
+    {
+      "id": "internships",
+      "title": "Internships",
+      "branch": "Career",
+      "status": "next",
+      "star": false,
+      "hub": false,
+      "x": 640,
+      "y": 930,
+      "progress": 0,
+      "text": "Looking for internships in security, AI or fintech engineering.",
+      "feeds": [
+        "jobs"
+      ]
+    },
+    {
+      "id": "itsa10but",
+      "title": "Evidence-checked applications",
+      "branch": "Career",
+      "status": "next",
+      "star": true,
+      "hub": false,
+      "x": 1210,
+      "y": 770,
+      "progress": 0,
+      "text": "I check every application against the job post with itsa10but, a résumé evidence checker built by a friend.",
+      "feeds": [
+        "internships"
+      ]
+    },
+    {
+      "id": "jobs",
+      "title": "Where I'm heading",
+      "branch": "Career",
+      "status": "idea",
+      "star": false,
+      "hub": false,
+      "x": 640,
+      "y": 1160,
+      "progress": 0,
+      "text": "Forward Deployed Engineering, AI security and AI governance.",
+      "feeds": []
+    },
+    {
+      "id": "meridian",
+      "title": "Meridian",
+      "branch": "Builds",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": 240,
+      "y": 450,
+      "progress": 0,
+      "text": "An AI-assisted stock analysis and charting platform with live market data and a Claude analysis desk.",
+      "feeds": [
+        "github",
+        "site"
+      ]
+    },
+    {
+      "id": "resume",
+      "title": "Résumé",
+      "branch": "Career",
+      "status": "active",
+      "star": false,
+      "hub": true,
+      "x": 640,
+      "y": 760,
+      "progress": 0,
+      "text": "Everything on this map ends up here as a concrete, checkable line.",
+      "feeds": [
+        "internships",
+        "site"
+      ]
+    },
+    {
+      "id": "site",
+      "title": "This site",
+      "branch": "Proof",
+      "status": "next",
+      "star": false,
+      "hub": false,
+      "x": 900,
+      "y": 640,
+      "progress": 0,
+      "text": "My portfolio, hosted on Cloudflare.",
+      "feeds": [
+        "resume"
+      ]
+    },
+    {
+      "id": "skating",
+      "title": "SMUX Skating president",
+      "branch": "Leadership",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": 1210,
+      "y": 290,
+      "progress": 0,
+      "text": "President of the SMUX Skating executive committee for 2027.",
+      "feeds": [
+        "resume"
+      ]
+    },
+    {
+      "id": "trading",
+      "title": "Learning markets",
+      "branch": "Trading",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": 240,
+      "y": 100,
+      "progress": 0,
+      "text": "Learning markets and risk properly before automating anything.",
+      "feeds": [
+        "ai-trading"
+      ]
+    },
+    {
+      "id": "writeups",
+      "title": "Writeups",
+      "branch": "Proof",
+      "status": "active",
+      "star": false,
+      "hub": false,
+      "x": 90,
+      "y": 750,
+      "progress": 0,
+      "text": "Writeups of CTF challenges and projects on Medium.",
+      "feeds": [
+        "resume"
+      ]
+    }
+  ]
+}

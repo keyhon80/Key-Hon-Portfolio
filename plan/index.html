@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight plan · Key Hon</title>
+<meta name="description" content="Key Hon's public roadmap: goals, builds and skills as a star chart, and how each one feeds the next.">
+<meta name="theme-color" content="#04060d">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  @media (max-width: 700px) { .chart .star text { display: none; } .chart .star.sel text { display: block; } }
+</style>
+</head>
+<body class="plan-page">
+<a class="skip" href="#main">Skip to content</a>
+<div class="backdrop" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="sig" aria-hidden="true">KH</span>Key Hon</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="../#missions">Missions</a>
+      <a href="../#ctf" class="opt">CTF log</a>
+      <a href="./" aria-current="page">Flight plan</a>
+      <a href="../#comms" class="opt2">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="section-head">
+    <div class="hud">Flight plan · <span id="stamp">loading</span></div>
+    <h1 style="font-size:clamp(32px,5vw,48px)">Where I'm heading</h1>
+    <p>Each star is a goal, build or skill. Lines show what feeds into what, and everything converges on the résumé. Select a star to read about it.</p>
+  </div>
+
+  <div class="plan-grid">
+    <div class="panel" style="overflow:hidden">
+      <div class="chart" id="chart"><p style="padding:20px;color:var(--muted)" id="chart-msg">Plotting the chart…</p></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="panel detail" id="detail" aria-live="polite">
+      <div class="hud">Star detail</div>
+      <p style="color:var(--muted)">Select a star on the chart, or pick one from the list below.</p>
+    </aside>
+  </div>
+  <noscript><p class="panel" style="padding:20px;margin-top:18px">The star chart needs JavaScript. The raw data is at <a href="../public-map.json">public-map.json</a>.</p></noscript>
+
+  <div class="branch-list" id="list"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Exported from my private planning tool. Only the items I mark public appear here.</span>
+    <a href="../">Back to the bridge</a>
+  </div>
+</footer>
+<script src="../assets/plan.js" defer></script>
+</body>
+</html>

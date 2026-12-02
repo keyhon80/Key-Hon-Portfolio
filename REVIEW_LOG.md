@@ -18,3 +18,18 @@ Daily site reviews. Each entry lives on a `review/YYYY-MM-DD` branch until Key H
 1. CTF profile section: CDDC 2024 finalist, TISC 2026 Level 4, CDDC and GreyCTF 2026, TryHackMe Level 12, focus areas.
 2. Fill out projects: add FlowState Bot and Heads Up, and an achievements list (MuleRun Ideathon 4th of 18, SMUX Skating).
 3. SEO and sharing: Open Graph and Twitter card tags, canonical URL, a share image.
+
+## 2026-12-02 (second pass, with Key Hon's site files)
+
+**Context:** Key Hon shared his space-theme portfolio (from a private workspace zip) and an updated résumé (2 Dec 2026). He will commit and push this himself, so it was prepared as files, not pushed.
+
+**Changed:**
+- Replaced the placeholder homepage with his site: `index.html`, `assets/`, `plan/`, `public-map.json`, `.nojekyll`, `.gitignore`, `README.md`. CareCompare stays at `carecompare/`.
+- Left out the private workspace files (`CLAUDE.md`, `command-center/`, `vm/`, `docs/`) and `CNAME`, because a CNAME before the DNS is ready would point the site at a domain that doesn't resolve yet.
+- `resume.pdf` rebuilt from the new Word résumé with the phone number removed. The only content change was the TryHackMe link (now `Keyhon`).
+- Filled both `TODO(Key)` cards: CareCompare (description, link to `/carecompare/`, source) and Delta, renamed to Heads Up (road-safety computer vision minigame, Delta Challenge 2026). Added the paper-trading risk gate and audit trail to Meridian.
+
+**Next queued:**
+1. Sharing: `og:image`, `og:url`, canonical URL and a Twitter card. No share image exists yet.
+2. Accessibility pass on the space theme: text contrast on panels, focus order around ship mode, and reduced-motion check.
+3. Performance: self-host or trim the three Google Fonts families, and lazy-start `game.js` only when ship mode is entered.
