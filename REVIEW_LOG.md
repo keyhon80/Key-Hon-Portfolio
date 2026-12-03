@@ -33,3 +33,22 @@ Daily site reviews. Each entry lives on a `review/YYYY-MM-DD` branch until Key H
 1. Sharing: `og:image`, `og:url`, canonical URL and a Twitter card. No share image exists yet.
 2. Accessibility pass on the space theme: text contrast on panels, focus order around ship mode, and reduced-motion check.
 3. Performance: self-host or trim the three Google Fonts families, and lazy-start `game.js` only when ship mode is entered.
+
+## 2026-12-03
+
+**Reviewed:** the space-theme site on `main` (index, `plan/`, `assets/`). The live URL could not be fetched from the review environment, so the review used `main`, which GitHub Pages serves. No secrets found. Every `target="_blank"` link has `rel="noopener"`. Headings are in order and the skip link works.
+
+**Top issues seen:**
+1. (Fixed) Sharing: no `og:image`, `og:url`, canonical URL or Twitter card. Pasting the link into LinkedIn, Telegram or WhatsApp showed a text-only preview with no picture. `plan/` had no Open Graph tags at all.
+2. Contrast: `--dim` (#6b7594) is 4.32:1 on the page background and 3.92:1 on panels, under the 4.5:1 WCAG AA minimum. It is used for the footer and the small labels on the contact cards.
+3. Performance: three Google Fonts families load on every page, and `game.js` (945 lines) loads even when ship mode is never opened.
+
+**Changed:**
+- Added `assets/og-card.jpg` (1200x630, 59 KB): a share card in the site's space style with his name, one-line pitch and URL. Only facts already on the site.
+- `index.html` and `plan/index.html`: canonical URL, `og:url`, `og:site_name`, `og:image` with size and alt text, and `twitter:card` set to `summary_large_image`. `plan/` also gets its own `og:title` and `og:description`.
+- Why: recruiters mostly meet the site as a link in a message or a LinkedIn post. A large preview card with a name and pitch gets more clicks than a bare URL.
+
+**Next queued:**
+1. Contrast fix: lighten `--dim` to pass 4.5:1 on panels, and recheck badge and tag colours.
+2. Performance: load `game.js` only when ship mode is entered, and trim the Google Fonts request.
+3. Accessibility pass on ship mode and the hero console: keyboard order, Escape to exit, reduced motion.
