@@ -8,7 +8,7 @@
   --line-bright: #33406a;
   --ink: #e8ecf8;
   --muted: #9aa4c2;
-  --dim: #6b7594;
+  --dim: #8590ae; /* 5.6:1 on panels, 6.2:1 on the page (WCAG AA needs 4.5:1) */
   --accent: #7fd6ff;
   --accent-2: #b59bff;
   --accent-soft: rgba(127, 214, 255, 0.1);
@@ -327,7 +327,7 @@ html.ship-mode [data-spawn].breach { box-shadow: 0 0 26px -6px var(--breach); bo
 .chart .star .ring { fill: none; stroke-width: 2; opacity: .9; }
 .chart .star:focus { outline: none; }
 .chart .star:focus-visible circle.core, .chart .star.sel circle.core { stroke: var(--accent); stroke-width: 3; }
-.chart .star.dim { opacity: .35; }
+.chart .star.dim { opacity: .6; } /* keeps faded labels at 5:1+ contrast */
 .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .legend span { display: inline-flex; gap: 6px; align-items: center; }
 .legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }

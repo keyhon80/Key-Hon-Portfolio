@@ -52,3 +52,22 @@ Daily site reviews. Each entry lives on a `review/YYYY-MM-DD` branch until Key H
 1. Contrast fix: lighten `--dim` to pass 4.5:1 on panels, and recheck badge and tag colours.
 2. Performance: load `game.js` only when ship mode is entered, and trim the Google Fonts request.
 3. Accessibility pass on ship mode and the hero console: keyboard order, Escape to exit, reduced motion.
+
+## 2026-12-04
+
+**Reviewed:** `main` after the 3 Dec share card merge (index, `plan/`, `assets/style.css`). The 2026-12-03 branch is merged, so today starts from a clean `main`. Ran a contrast check on every text colour in the theme against the page background and the panels. No secrets found. External links still use `rel="noopener"`.
+
+**Top issues seen:**
+1. (Fixed) Contrast: `--dim` (#6b7594) was 3.92:1 on panels and 4.32:1 on the page, under the WCAG AA minimum of 4.5:1. It colours the footer, the small handles on the contact cards and the labels in the `plan/` branch list. On `plan/`, selecting a star faded the other labels to 35% opacity, which is about 2.6:1.
+2. Layout: on `plan/` at desktop width, the "Evidence-checked applications" star label runs past the right edge of the chart and gets cut off.
+3. Performance: three Google Fonts families load on every page, and `game.js` (945 lines) loads even when ship mode is never opened.
+
+**Changed:**
+- `assets/style.css`: `--dim` is now #8590ae (5.6:1 on panels, 6.2:1 on the page). It is still clearly dimmer than `--muted` (7.2:1), so the visual hierarchy stays.
+- `assets/style.css`: faded star labels on `plan/` go from 35% to 60% opacity (about 5.8:1). The selected path still stands out.
+- Why: low-contrast text is the most common accessibility failure, and it is the first thing an automated audit (Lighthouse, axe) flags. A portfolio aimed at security and governance roles should pass its own audit.
+
+**Next queued:**
+1. Fix the clipped star label on the `plan/` chart (keep labels inside the chart bounds).
+2. Performance: load `game.js` only when ship mode is entered, and trim the Google Fonts request.
+3. Accessibility pass on ship mode and the hero console: keyboard order, Escape to exit, reduced motion.
