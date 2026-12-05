@@ -71,3 +71,21 @@ Daily site reviews. Each entry lives on a `review/YYYY-MM-DD` branch until Key H
 1. Fix the clipped star label on the `plan/` chart (keep labels inside the chart bounds).
 2. Performance: load `game.js` only when ship mode is entered, and trim the Google Fonts request.
 3. Accessibility pass on ship mode and the hero console: keyboard order, Escape to exit, reduced motion.
+
+## 2026-12-05
+
+**Reviewed:** `main` after the 4 Dec contrast merge (index, `plan/`, `assets/`). The 2026-12-04 branch is merged, so today starts from a clean `main`. Rendered `plan/` in a headless browser at 1440px and 390px and measured every star label against the chart edges. No secrets found. Every `target="_blank"` link has `rel="noopener"`, and the one image on the homepage has alt text.
+
+**Top issues seen:**
+1. (Fixed) Layout: on `plan/` at desktop width, the "Evidence-checked applications" label ran past the right edge of the chart and was cut off ("Evidence-checked applicati"). The chart reserved a fixed 330 units for labels, which is too little for long titles.
+2. Performance: `game.js` (945 lines) loads on every homepage visit even when ship mode is never opened, plus three Google Fonts families.
+3. Content: the CEH Master card still has a `TODO(Key)` for a verify link. A verifiable credential link is strong proof for security roles.
+
+**Changed:**
+- `assets/plan.js`: after drawing, a new `fit()` measures everything on the chart (stars, lines and labels) and sizes the SVG viewBox to it with a small margin. It re-measures once web fonts finish loading, since they change label widths. Labels hidden on phones are measured too, so a selected star's label still fits.
+- Why: the flight plan is meant to show planning and follow-through. A cut-off label looks unfinished, and it was on the one node about job applications.
+
+**Next queued:**
+1. Performance: load `game.js` only when ship mode is entered, and trim the Google Fonts request.
+2. Accessibility pass on ship mode and the hero console: keyboard order, Escape to exit, reduced motion.
+3. Add the CEH Master verify link once Key Hon shares it (EC-Council credential URL).

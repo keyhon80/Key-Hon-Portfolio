@@ -35,6 +35,7 @@
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     for (const n of nodes) { x1 = Math.min(x1, n.x); y1 = Math.min(y1, n.y); x2 = Math.max(x2, n.x); y2 = Math.max(y2, n.y); }
     const pad = 70;
+    // First guess; fit() replaces it once the labels can be measured.
     const svg = sv("svg", { viewBox: [x1 - pad, y1 - pad, x2 - x1 + pad * 2 + 330, y2 - y1 + pad * 2].join(" "), role: "group", "aria-label": "Star chart of goals" });
     const edges = sv("g", {}), stars = sv("g", {});
     for (const n of nodes) for (const t of n.feeds) {
@@ -59,6 +60,20 @@
       stars.append(g);
     }
     svg.append(edges, stars); chart.append(svg);
+    fit(svg);
+    if (document.fonts) document.fonts.ready.then(() => fit(svg)); // web fonts change label widths
+  }
+
+  // Sizes the viewBox to everything drawn, so long labels near the edge are never cut off.
+  // Labels are measured even where the phone layout hides them, so a selected star's label fits too.
+  function fit(svg) {
+    const labels = svg.querySelectorAll("text");
+    labels.forEach((t) => { t.style.display = "block"; });
+    const b = svg.getBBox();
+    labels.forEach((t) => { t.style.display = ""; });
+    if (!b.width || !b.height) return;
+    const pad = 24;
+    svg.setAttribute("viewBox", [b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2].join(" "));
   }
 
   function hot(id) {
